@@ -88,7 +88,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>../PhysicsEngine_v2/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../PhysicsEngine_v2/;../thirdparty/</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -117,7 +117,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>../PhysicsEngine_v2/</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../PhysicsEngine_v2/;../thirdparty/</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -141,12 +141,24 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\thirdparty\glad\glad.c" />
+    <ClCompile Include="..\thirdparty\imgui_impl_glfw.cpp" />
+    <ClCompile Include="..\thirdparty\imgui_impl_opengl3.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PhysicsEngine_v2\PhysicsEngine_v2.vcxproj">
       <Project>{2f255276-4da4-4715-8e24-a0a444ed7bbc}</Project>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="config.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\thirdparty\imgui_impl_glfw.h" />
+    <ClInclude Include="..\thirdparty\imgui_impl_opengl3.h" />
+    <ClInclude Include="..\thirdparty\imgui_impl_opengl3_loader.h" />
+    <ClInclude Include="DemoConfig.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

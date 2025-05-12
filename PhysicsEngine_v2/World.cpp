@@ -18,6 +18,7 @@ void World::remove(Body* body)
 	auto it = std::find(_bodies.begin(), _bodies.end(), body);
 	if (it == _bodies.end())
 		throw std::runtime_error("you try to remove non-existent object");
+	delete body;
 	_bodies.erase(it);
 }
 void World::update(float dt, int vIter, int pIter)

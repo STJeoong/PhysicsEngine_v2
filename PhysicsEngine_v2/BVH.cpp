@@ -2,7 +2,7 @@
 #include "BVH.h"
 
 #pragma region public
-BVH::BVH() : _pool([](BVHNode* node) { node->_height = 0; }, [](BVHNode* node) { node->_parent = node->_left = node->_right = nullptr; }) {}
+BVH::BVH() : _pool([](BVHNode* node) { node->_height = 0; node->_moved = false; node->_parent = node->_left = node->_right = nullptr; }) {}
 BVHNode* BVH::insert(Collider* collider, const AABB& aabb)
 {
     BVHNode* node = _pool.get();
