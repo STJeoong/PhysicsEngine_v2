@@ -1,19 +1,19 @@
 #include "pch.h"
-#include "Object.h"
+#include "Body.h"
 
-Object::Object(const ObjectType& type) : _objType(type)
+Body::Body(const BodyType& type) : _type(type)
 {
 }
-Object::~Object()
+Body::~Body()
 {
 	for (Collider* collider : _colliders)
 		delete collider;
 }
-void Object::addCollider(Collider* collider)
+void Body::addCollider(Collider* collider)
 {
 	_colliders.push_back(collider);
 }
-void Object::removeCollider(Collider* collider)
+void Body::removeCollider(Collider* collider)
 {
 	auto it = std::find(_colliders.begin(), _colliders.end(), collider);
 	if (it == _colliders.end())

@@ -13,6 +13,7 @@ public:
 	void push(T&& val);
 	void push(const T& val);
 	void pop();
+	T& top();
 	const T& top() const;
 	void clear();
 	void reserve(int newCapacity);
@@ -138,6 +139,13 @@ inline void FastMaxHeap<T>::pop()
 			}
 		}
 	}
+}
+template<typename T>
+inline T& FastMaxHeap<T>::top()
+{
+	if (this->empty())
+		throw std::runtime_error("top() when FastMaxHeap is empty");
+	return _arr[1];
 }
 template<typename T>
 inline const T& FastMaxHeap<T>::top() const

@@ -2,35 +2,26 @@
 #include "BVH.h"
 
 #pragma region public
-BVH::BVH() : _root(BVH::NULL_NODE), _freeNode(0), _cnt(0), _capacity(16)
+BVH::BVH() : _pool([](BVHNode* node) { node->_height = 0; }, [](BVHNode* node) { node->_parent = node->_left = node->_right = nullptr; }) {}
+BVHNode* BVH::insert(Collider* collider, const AABB& aabb)
 {
-    _nodes.resize(_capacity);
-    for (int i = 0; i < _capacity; ++i)
-    {
-        _nodes[i].parent = i + 1;
-        _nodes[i].height = -1;
-    }
-    _nodes[_capacity - 1].parent = BVH::NULL_NODE;
-}
-int BVH::insert(void* userData, const AABB& aabb)
-{
-    int node = this->allocate();
+    BVHNode* node = _pool.get();
     // fatten aabb
     Vec2 r{ BVH::FATTEN_AABB, BVH::FATTEN_AABB };
-    _nodes[node].aabb = aabb;
-    _nodes[node].aabb += r;
-    _nodes[node].aabb -= r;
-    _nodes[node].userData = userData;
-    _nodes[node].moved = true;
+    node->_aabb = aabb;
+    node->_aabb += r;
+    node->_aabb -= r;
+    node->_collider = collider;
+    node->_moved = true;
     this->insertLeaf(node);
     return node;
 }
-void BVH::remove(int id)
+void BVH::remove(BVHNode* node)
 {
-    this->removeLeaf(id);
-    this->release(id);
+    this->removeLeaf(node);
+    _pool.release(node);
 }
-bool BVH::move(int id, const AABB& sweepAABB, const Vec2& displacement)
+bool BVH::move(BVHNode* node, const AABB& sweepAABB, const Vec2& displacement)
 {
     Vec2 r{ BVH::FATTEN_AABB, BVH::FATTEN_AABB };
     AABB fatAABB = sweepAABB;
@@ -40,7 +31,7 @@ bool BVH::move(int id, const AABB& sweepAABB, const Vec2& displacement)
     Vec2 predictMovement = displacement * BVH::PREDICT_MULTIPLIER;
     fatAABB += predictMovement;
 
-    const AABB& treeAABB = _nodes[id].aabb;
+    const AABB& treeAABB = node->_aabb;
     if (treeAABB.contains(sweepAABB))
     {
         AABB hugeAABB = fatAABB;
@@ -48,284 +39,243 @@ bool BVH::move(int id, const AABB& sweepAABB, const Vec2& displacement)
         hugeAABB -= r * 4.0f;
         if (hugeAABB.contains(treeAABB)) return false;
     }
-    this->removeLeaf(id);
-    _nodes[id].aabb = fatAABB;
-    this->insertLeaf(id);
-    _nodes[id].moved = true;
+    this->removeLeaf(node);
+    node->_aabb = fatAABB;
+    this->insertLeaf(node);
+    node->_moved = true;
     return true;
 }
-void* BVH::getData(int id) const { return _nodes[id].userData; }
-const AABB& BVH::getAABB(int id) const { return _nodes[id].aabb; }
-void BVH::makeCandidates(const std::vector<int>& queryIDs, std::vector<std::pair<int, int>>& candidates)
+void BVH::makeCandidates(const std::vector<BVHNode*>& queryNodes, std::vector<std::pair<BVHNode*, BVHNode*>>& candidates)
 {
-    for (int queryID : queryIDs)
+    for (BVHNode* queryNode : queryNodes)
     {
-        const AABB& queryAABB = _nodes[queryID].aabb;
+        const AABB& queryAABB = queryNode->_aabb;
         _stk.clear();
         _stk.push(_root);
         while (!_stk.empty())
         {
-            int id = _stk.top();
+            BVHNode* node = _stk.top();
             _stk.pop();
-            if (!queryAABB.overlaps(_nodes[id].aabb)) continue;
-            if (queryID == id) continue;
-            if (!_nodes[id].isLeaf())
+            if (!queryAABB.overlaps(node->_aabb)) continue;
+            if (queryNode == node) continue;
+            if (!node->isLeaf())
             {
-                _stk.push(_nodes[id].left);
-                _stk.push(_nodes[id].right);
+                _stk.push(node->_left);
+                _stk.push(node->_right);
                 continue;
             }
-            if (_nodes[id].moved && _nodes[queryID].moved && id < queryID) continue;
-            candidates.push_back({ std::min(id, queryID), std::max(id, queryID) });
+            if (node->_moved && queryNode->_moved && node < queryNode) continue;
+            candidates.push_back({ std::min(node, queryNode), std::max(node, queryNode) });
         }
     }
-    for (int queryID : queryIDs)
-        _nodes[queryID].moved = false;
+    for (BVHNode* queryNode : queryNodes)
+        queryNode->_moved = false;
 }
 #pragma endregion
 
 #pragma region private
-void BVH::insertLeaf(int leaf)
+void BVH::insertLeaf(BVHNode* leaf)
 {
-    if (_root == BVH::NULL_NODE)
+    if (_root == nullptr)
     {
         _root = leaf;
-        _nodes[_root].parent = BVH::NULL_NODE;
+        _root->_parent = nullptr;
         return;
     }
 
-    int sibling = this->findBestSibling(leaf);
-    int oldParent = _nodes[sibling].parent;
-    int newParent = this->allocate();
-    _nodes[newParent].parent = oldParent;
-    _nodes[newParent].userData = nullptr;
-    _nodes[newParent].aabb = _nodes[leaf].aabb + _nodes[sibling].aabb;
-    _nodes[newParent].height = _nodes[sibling].height + 1;
-    _nodes[newParent].left = sibling;
-    _nodes[newParent].right = leaf;
-    _nodes[sibling].parent = newParent;
-    _nodes[leaf].parent = newParent;
+    BVHNode* sibling = this->findBestSibling(leaf);
+    BVHNode* oldParent = sibling->_parent;
+    BVHNode* newParent = _pool.get();
+    newParent->_parent = oldParent;
+    newParent->_collider = nullptr;
+    newParent->_aabb = leaf->_aabb + sibling->_aabb;
+    newParent->_height = sibling->_height + 1;
+    newParent->_left = sibling;
+    newParent->_right = leaf;
+    sibling->_parent = newParent;
+    leaf->_parent = newParent;
 
-    if (oldParent != BVH::NULL_NODE)
+    if (oldParent != nullptr)
     {
-        if (_nodes[oldParent].left == sibling)
-            _nodes[oldParent].left = newParent;
+        if (oldParent->_left == sibling)
+            oldParent->_left = newParent;
         else
-            _nodes[oldParent].right = newParent;
+            oldParent->_right = newParent;
     }
     else
         _root = newParent;
     this->fixUpwards(newParent);
 }
-void BVH::removeLeaf(int leaf)
+void BVH::removeLeaf(BVHNode* leaf)
 {
     if (leaf == _root)
     {
-        _root = BVH::NULL_NODE;
+        _root = nullptr;
         return;
     }
 
-    int parent = _nodes[leaf].parent;
-    int grandParent = _nodes[parent].parent;
-    int sibling;
-    if (_nodes[parent].left == leaf)
-        sibling = _nodes[parent].right;
+    BVHNode* parent = leaf->_parent;
+    BVHNode* grandParent = parent->_parent;
+    BVHNode* sibling;
+    if (parent->_left == leaf)
+        sibling = parent->_right;
     else
-        sibling = _nodes[parent].left;
-    _nodes[sibling].parent = grandParent;
-    this->release(parent);
+        sibling = parent->_left;
+    sibling->_parent = grandParent;
 
-    if (grandParent == BVH::NULL_NODE)
+    if (grandParent == nullptr)
     {
         _root = sibling;
         return;
     }
-    if (_nodes[grandParent].left == parent)
-        _nodes[grandParent].left = sibling;
+    if (grandParent->_left == parent)
+        grandParent->_left = sibling;
     else
-        _nodes[grandParent].right = sibling;
+        grandParent->_right = sibling;
     this->fixUpwards(grandParent);
 }
-int BVH::findBestSibling(int leaf)
+BVHNode* BVH::findBestSibling(BVHNode* leaf)
 {
-    int idx = _root;
-    while (!_nodes[idx].isLeaf()) // node != leaf 면 left, right모두 -1이 아님. 반대로 node == leaf면 둘다 -1임.
+    BVHNode* cur = _root;
+    while (!cur->isLeaf()) // node != leaf 면 left, right모두 -1이 아님. 반대로 node == leaf면 둘다 -1임.
     {
-        int left = _nodes[idx].left;
-        int right = _nodes[idx].right;
+        BVHNode* left = cur->_left;
+        BVHNode* right = cur->_right;
 
-        float area = _nodes[idx].aabb.perimeter();
-        AABB combinedAABB = _nodes[idx].aabb + _nodes[leaf].aabb;
+        float area = cur->_aabb.perimeter();
+        AABB combinedAABB = cur->_aabb + leaf->_aabb;
         float combinedArea = combinedAABB.perimeter();
         float cost = 2.0f * combinedArea; // 새로운 group AABB를 만드는 비용 ( 현재 노드가 나타내는 그룹과 새로운 리프노드가 합쳐져서 새로운 그룹을 생성 ). 왜 2를 곱하는 진 모르겠음.
         float inheritanceCost = 2.0f * (combinedArea - area); // 기존의 group AABB를 확장하는 비용 ( 왼쪽 or 오른쪽 자식 그룹에 리프노드 추가 )
 
-        float leftCost = inheritanceCost + this->cost(left, _nodes[leaf].aabb); // 왼쪽 자식 그룹에 추가할 비용
-        float rightCost = inheritanceCost + this->cost(right, _nodes[leaf].aabb); // 오른쪽 자식 그룹에 추가할 비용
+        float leftCost = inheritanceCost + this->cost(left, leaf->_aabb); // 왼쪽 자식 그룹에 추가할 비용
+        float rightCost = inheritanceCost + this->cost(right, leaf->_aabb); // 오른쪽 자식 그룹에 추가할 비용
 
         if (cost < leftCost && cost < rightCost) break;
-        idx = leftCost < rightCost ? left : right;
+        cur = leftCost < rightCost ? left : right;
     }
-    return idx;
+    return cur;
 }
-void BVH::fixUpwards(int idx)
+void BVH::fixUpwards(BVHNode* node)
 {
-    while (idx != BVH::NULL_NODE)
+    while (node != nullptr)
     {
-        idx = this->balance(idx);
+        node = this->balance(node);
 
-        int left = _nodes[idx].left;
-        int right = _nodes[idx].right;
+        BVHNode* left = node->_left;
+        BVHNode* right = node->_right;
 
-        _nodes[idx].height = 1 + std::max(_nodes[left].height, _nodes[right].height);
-        _nodes[idx].aabb = _nodes[left].aabb + _nodes[right].aabb;
+        node->_height = 1 + std::max(left->_height, right->_height);
+        node->_aabb = left->_aabb + right->_aabb;
 
-        idx = _nodes[idx].parent;
+        node = node->_parent;
     }
 }
-int BVH::balance(int iA)
+BVHNode* BVH::balance(BVHNode* a)
 {
-    if (_nodes[iA].isLeaf() || _nodes[iA].height < 2) return iA;
-    int iB = _nodes[iA].left;
-    int iC = _nodes[iA].right;
-    int balance = _nodes[iB].height - _nodes[iC].height;
+    if (a->isLeaf() || a->_height < 2) return a;
+    BVHNode* b = a->_left;
+    BVHNode* c = a->_right;
+    int balance = b->_height - c->_height;
     if (balance < -1) // R
     {
-        int iF = _nodes[iC].left;
-        int iG = _nodes[iC].right;
-        if (_nodes[iF].height > _nodes[iG].height) // RL 상태 : LL -> RR
+        BVHNode* f = c->_left;
+        BVHNode* g = c->_right;
+        if (f->_height > g->_height) // RL 상태 : LL -> RR
         {
-            this->ll(iC);
-            this->rr(iA);
-            return iF;
+            this->ll(c);
+            this->rr(a);
+            return f;
         }
         else // RR 상태 : RR
         {
-            this->rr(iA);
-            return iC;
+            this->rr(a);
+            return c;
         }
     }
     if (balance > 1) // L
     {
-        int iD = _nodes[iB].left;
-        int iE = _nodes[iB].right;
-        if (_nodes[iD].height > _nodes[iE].height) // LL 상태
+        BVHNode* d = b->_left;
+        BVHNode* e = b->_right;
+        if (d->_height > e->_height) // LL 상태
         {
-            this->ll(iA);
-            return iB;
+            this->ll(a);
+            return b;
         }
         else // LR 상태 : RR -> LL
         {
-            this->rr(iB);
-            this->ll(iA);
-            return iE;
+            this->rr(b);
+            this->ll(a);
+            return e;
         }
     }
-    return iA;
+    return a;
 }
-void BVH::rr(int iA)
+void BVH::rr(BVHNode* a)
 {
-    int iC = _nodes[iA].right;
-    int iF = _nodes[iC].left;
-    int iG = _nodes[iC].right;
-    int oldParent = _nodes[iA].parent;
-    Node& A = _nodes[iA];
-    Node& C = _nodes[iC];
-    Node& F = _nodes[iF];
-    Node& G = _nodes[iG];
+    BVHNode* b = a->_left;
+    BVHNode* c = a->_right;
+    BVHNode* f = c->_left;
+    BVHNode* g = c->_right;
+    BVHNode* oldParent = a->_parent;
 
-    C.aabb = A.aabb;
-    C.parent = oldParent;
-    C.left = iA;
-    A.parent = iC;
-    A.right = iF;
-    F.parent = iA; // 이걸 안해줘서 무한루프 돌았음.
-    A.aabb = _nodes[A.left].aabb + F.aabb;
-    A.height = std::max(_nodes[A.left].height, F.height) + 1;
-    C.height = std::max(A.height, G.height) + 1;
+    c->_aabb = a->_aabb;
+    c->_parent = oldParent;
+    c->_left = a;
+    a->_parent = c;
+    a->_right = f;
+    f->_parent = a;
+    a->_aabb = b->_aabb + f->_aabb;
+    a->_height = std::max(b->_height, f->_height) + 1;
+    c->_height = std::max(a->_height, g->_height) + 1;
 
-    if (oldParent == BVH::NULL_NODE)
-        _root = iC;
+    if (oldParent == nullptr)
+        _root = c;
     else
     {
-        if (_nodes[oldParent].left == iA)
-            _nodes[oldParent].left = iC;
+        if (oldParent->_left == a)
+            oldParent->_left = c;
         else
-            _nodes[oldParent].right = iC;
+            oldParent->_right = c;
     }
 }
-void BVH::ll(int iA)
+void BVH::ll(BVHNode* a)
 {
-    int iB = _nodes[iA].left;
-    int iD = _nodes[iB].left;
-    int iE = _nodes[iB].right;
-    int oldParent = _nodes[iA].parent;
-    Node& A = _nodes[iA];
-    Node& B = _nodes[iB];
-    Node& D = _nodes[iD];
-    Node& E = _nodes[iE];
+    BVHNode* b = a->_left;
+    BVHNode* c = a->_right;
+    BVHNode* d = b->_left;
+    BVHNode* e = b->_right;
+    BVHNode* oldParent = a->_parent;
 
-    B.aabb = A.aabb;
-    B.parent = oldParent;
-    A.left = iE;
-    E.parent = iA; // 이걸 안해줬었음.
-    A.parent = iB;
-    B.right = iA;
-    A.aabb = _nodes[A.right].aabb + E.aabb;
-    A.height = std::max(_nodes[A.right].height, E.height) + 1;
-    B.height = std::max(A.height, D.height) + 1;
+    b->_aabb = a->_aabb;
+    b->_parent = oldParent;
+    a->_left = e;
+    e->_parent = a;
+    a->_parent = b;
+    b->_right = a;
+    a->_aabb = c->_aabb + e->_aabb;
+    a->_height = std::max(c->_height, e->_height) + 1;
+    b->_height = std::max(a->_height, d->_height) + 1;
 
-    if (oldParent == BVH::NULL_NODE)
-        _root = iB;
+    if (oldParent == nullptr)
+        _root = b;
     else
     {
-        if (_nodes[oldParent].left == iA)
-            _nodes[oldParent].left = iB;
+        if (oldParent->_left == a)
+            oldParent->_left = b;
         else
-            _nodes[oldParent].right = iB;
+            oldParent->_right = b;
     }
 }
-int BVH::allocate()
+float BVH::cost(BVHNode* node, const AABB& aabb) const
 {
-    if (_freeNode == BVH::NULL_NODE)
-    {
-        int oldCapacity = _capacity;
-        _capacity *= 2;
-        _nodes.resize(_capacity);
-        for (int i = oldCapacity; i < _capacity; ++i)
-        {
-            _nodes[i].parent = i + 1;
-            _nodes[i].height = -1;
-        }
-        _nodes[_capacity - 1].parent = BVH::NULL_NODE;
-        _freeNode = oldCapacity;
-    }
-    int node = _freeNode;
-    _freeNode = _nodes[node].parent; // _freeNode를 다음 미사용중인 노드로 옮김
-    _nodes[node].parent = BVH::NULL_NODE;
-    _nodes[node].left = BVH::NULL_NODE;
-    _nodes[node].right = BVH::NULL_NODE;
-    _nodes[node].height = 0;
-    _nodes[node].moved = false;
-    ++_cnt;
-    return node;
-}
-void BVH::release(int node)
-{
-    _nodes[node].parent = _freeNode;
-    _nodes[node].height = -1;
-    _freeNode = node;
-    --_cnt;
-}
-float BVH::cost(int i, const AABB& aabb) const
-{
-    AABB combinedAABB = _nodes[i].aabb + aabb;
+    AABB combinedAABB = node->_aabb + aabb;
     float combinedArea = combinedAABB.perimeter();
 
     float cost = combinedArea;
-    if (!_nodes[i].isLeaf())
+    if (!node->isLeaf())
     {
-        float oldArea = _nodes[i].aabb.perimeter();
+        float oldArea = node->_aabb.perimeter();
         cost = (combinedArea - oldArea);
     }
 

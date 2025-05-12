@@ -9,9 +9,6 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
-    <Filter Include="소스 파일\Object">
-      <UniqueIdentifier>{372adf79-8703-4c78-bcca-2314c5af1022}</UniqueIdentifier>
-    </Filter>
     <Filter Include="소스 파일\World">
       <UniqueIdentifier>{ba2d0e39-fe07-41fd-a33c-bdee673f151a}</UniqueIdentifier>
     </Filter>
@@ -24,19 +21,19 @@
     <Filter Include="소스 파일\Collision">
       <UniqueIdentifier>{a44dfa55-a980-4857-9cb5-af8b3793b4c1}</UniqueIdentifier>
     </Filter>
+    <Filter Include="소스 파일\Body">
+      <UniqueIdentifier>{372adf79-8703-4c78-bcca-2314c5af1022}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Object.cpp">
-      <Filter>소스 파일\Object</Filter>
+    <ClCompile Include="Body.cpp">
+      <Filter>소스 파일\Body</Filter>
     </ClCompile>
     <ClCompile Include="Collider.cpp">
-      <Filter>소스 파일\Object</Filter>
+      <Filter>소스 파일\Body</Filter>
     </ClCompile>
     <ClCompile Include="World.cpp">
       <Filter>소스 파일\World</Filter>
-    </ClCompile>
-    <ClCompile Include="BVH.cpp">
-      <Filter>소스 파일\Utils</Filter>
     </ClCompile>
     <ClCompile Include="Mat22.cpp">
       <Filter>소스 파일\Math</Filter>
@@ -51,18 +48,24 @@
       <Filter>소스 파일</Filter>
     </ClCompile>
     <ClCompile Include="CircleCollider.cpp">
-      <Filter>소스 파일\Object</Filter>
+      <Filter>소스 파일\Body</Filter>
     </ClCompile>
     <ClCompile Include="BoxCollider.cpp">
-      <Filter>소스 파일\Object</Filter>
+      <Filter>소스 파일\Body</Filter>
+    </ClCompile>
+    <ClCompile Include="BVH.cpp">
+      <Filter>소스 파일\Collision</Filter>
+    </ClCompile>
+    <ClCompile Include="BVHNode.cpp">
+      <Filter>소스 파일\Collision</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Object.h">
-      <Filter>소스 파일\Object</Filter>
+    <ClInclude Include="Body.h">
+      <Filter>소스 파일\Body</Filter>
     </ClInclude>
     <ClInclude Include="Collider.h">
-      <Filter>소스 파일\Object</Filter>
+      <Filter>소스 파일\Body</Filter>
     </ClInclude>
     <ClInclude Include="World.h">
       <Filter>소스 파일\World</Filter>
@@ -80,9 +83,6 @@
       <Filter>소스 파일\Utils</Filter>
     </ClInclude>
     <ClInclude Include="FastVector.h">
-      <Filter>소스 파일\Utils</Filter>
-    </ClInclude>
-    <ClInclude Include="BVH.h">
       <Filter>소스 파일\Utils</Filter>
     </ClInclude>
     <ClInclude Include="Mat22.h">
@@ -107,10 +107,19 @@
       <Filter>소스 파일\Math</Filter>
     </ClInclude>
     <ClInclude Include="BoxCollider.h">
-      <Filter>소스 파일\Object</Filter>
+      <Filter>소스 파일\Body</Filter>
     </ClInclude>
     <ClInclude Include="CircleCollider.h">
-      <Filter>소스 파일\Object</Filter>
+      <Filter>소스 파일\Body</Filter>
+    </ClInclude>
+    <ClInclude Include="BVH.h">
+      <Filter>소스 파일\Collision</Filter>
+    </ClInclude>
+    <ClInclude Include="ObjectPool.h">
+      <Filter>소스 파일\Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="BVHNode.h">
+      <Filter>소스 파일\Collision</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

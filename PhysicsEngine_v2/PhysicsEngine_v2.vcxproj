@@ -147,11 +147,12 @@
   <ItemGroup>
     <ClCompile Include="AABB.cpp" />
     <ClCompile Include="BoxCollider.cpp" />
+    <ClCompile Include="BVHNode.cpp" />
     <ClCompile Include="CircleCollider.cpp" />
     <ClCompile Include="Collider.cpp" />
     <ClCompile Include="BVH.cpp" />
     <ClCompile Include="Mat22.cpp" />
-    <ClCompile Include="Object.cpp" />
+    <ClCompile Include="Body.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -162,6 +163,7 @@
   <ItemGroup>
     <ClInclude Include="AABB.h" />
     <ClInclude Include="BoxCollider.h" />
+    <ClInclude Include="BVHNode.h" />
     <ClInclude Include="CircleCollider.h" />
     <ClInclude Include="Collider.h" />
     <ClInclude Include="BVH.h" />
@@ -171,7 +173,8 @@
     <ClInclude Include="FastStack.h" />
     <ClInclude Include="FastVector.h" />
     <ClInclude Include="Mat22.h" />
-    <ClInclude Include="Object.h" />
+    <ClInclude Include="Body.h" />
+    <ClInclude Include="ObjectPool.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="TJP.h" />
     <ClInclude Include="TJPMath.h" />

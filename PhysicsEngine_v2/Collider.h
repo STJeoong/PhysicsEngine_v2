@@ -1,10 +1,10 @@
 #pragma once
-class Object;
+class Body;
 class Collider
 {
 public:
 	virtual ~Collider() = default;
 protected:
-	Object& _obj;
+	Body& _body;
 	bool _isTrigger = false;
 };

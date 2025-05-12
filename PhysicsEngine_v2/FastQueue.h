@@ -21,6 +21,7 @@ public:
 	void pop();
 	void clear();
 	void reserve(int newCapacity);
+	T& front();
 	const T& front() const;
 	bool empty() const;
 	int size() const;
@@ -132,9 +133,9 @@ inline void FastQueue<T>::reserve(int newCapacity)
 	for (int i = _popIdx; i < _popIdx + _size && i < _popIdx + newCapacity; ++i)
 	{
 		if (i >= _capacity)
-			_arr[i - _popIdx] = temp[i - _capacity];
+			_arr[i - _popIdx] = std::move(temp[i - _capacity]);
 		else
-			_arr[i - _popIdx] = temp[i];
+			_arr[i - _popIdx] = std::move(temp[i]);
 	}
 	_capacity = newCapacity;
 	_popIdx = 0;
@@ -142,6 +143,13 @@ inline void FastQueue<T>::reserve(int newCapacity)
 		_size = newCapacity;
 	_pushIdx = _size;
 	delete[] temp;
+}
+template<typename T>
+inline T& FastQueue<T>::front()
+{
+	if (this->empty())
+		throw std::runtime_error("front() when FastQueue is empty");
+	return _arr[_popIdx];
 }
 template<typename T>
 inline const T& FastQueue<T>::front() const

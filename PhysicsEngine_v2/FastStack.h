@@ -14,6 +14,7 @@ public:
 	void pop();
 	void clear();
 	void reserve(int newCapacity);
+	T& top();
 	const T& top() const;
 	bool empty() const;
 	int size() const;
@@ -102,11 +103,18 @@ inline void FastStack<T>::reserve(int newCapacity)
 	T* temp = _arr;
 	_arr = new T[newCapacity];
 	for (int i = 0; i <= _last && i < newCapacity; ++i)
-		_arr[i] = temp[i];
+		_arr[i] = std::move(temp[i]);
 	_capacity = newCapacity;
 	if (_last >= newCapacity)
 		_last = newCapacity - 1;
 	delete[] temp;
+}
+template<typename T>
+inline T& FastStack<T>::top()
+{
+	if (this->empty())
+		throw std::runtime_error("top() when FastStack is empty");
+	return _arr[_last];
 }
 template<typename T>
 inline const T& FastStack<T>::top() const

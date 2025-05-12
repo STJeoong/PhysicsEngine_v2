@@ -2,7 +2,7 @@
 #include <vector>
 #include "Vec2.h"
 
-enum class ObjectType
+enum class BodyType
 {
 	STATIC,
 	KINEMATIC,
@@ -10,18 +10,18 @@ enum class ObjectType
 };
 
 class Collider;
-class Object
+class Body
 {
 	friend class World;
 public:
-	Object(const ObjectType& type);
-	~Object();
+	Body(const BodyType& type);
+	~Body();
 	void addCollider(Collider* collider);
 	void removeCollider(Collider* collider);
-	ObjectType type() const { return _objType; }
+	BodyType type() const { return _type; }
 private:
 
-	ObjectType _objType = ObjectType::STATIC;
+	BodyType _type = BodyType::STATIC;
 	std::vector<Collider*> _colliders;
 	float _gravityScale = 1.0f;
 	float _mass = 0.0f;
