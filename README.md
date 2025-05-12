@@ -1,0 +1,1 @@
+To simplify things, i removed the event system and focused on the physics simulation.
