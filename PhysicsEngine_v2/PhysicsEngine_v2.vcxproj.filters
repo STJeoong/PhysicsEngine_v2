@@ -26,7 +26,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Body.cpp">
+    <ClCompile Include="Object.cpp">
       <Filter>소스 파일\Body</Filter>
     </ClCompile>
     <ClCompile Include="Collider.cpp">
@@ -56,12 +56,12 @@
     <ClCompile Include="BVH.cpp">
       <Filter>소스 파일\Collision</Filter>
     </ClCompile>
-    <ClCompile Include="BVHNode.cpp">
-      <Filter>소스 파일\Collision</Filter>
+    <ClCompile Include="Component.cpp">
+      <Filter>소스 파일\Body</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Body.h">
+    <ClInclude Include="Object.h">
       <Filter>소스 파일\Body</Filter>
     </ClInclude>
     <ClInclude Include="Collider.h">
@@ -121,5 +121,19 @@
     <ClInclude Include="BVHNode.h">
       <Filter>소스 파일\Collision</Filter>
     </ClInclude>
+    <ClInclude Include="Component.h">
+      <Filter>소스 파일\Body</Filter>
+    </ClInclude>
+    <ClInclude Include="TJPBodyEnums.h">
+      <Filter>소스 파일\Body</Filter>
+    </ClInclude>
+    <ClInclude Include="TJPBodyStructs.h">
+      <Filter>소스 파일\Body</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\README.md">
+      <Filter>소스 파일</Filter>
+    </None>
   </ItemGroup>
 </Project>

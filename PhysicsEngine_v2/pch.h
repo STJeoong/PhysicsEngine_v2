@@ -21,3 +21,6 @@
 #include <chrono>
 #include <stdexcept>
 #include <format>
+
+
+#define PI 3.14159265359f

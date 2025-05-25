@@ -147,12 +147,12 @@
   <ItemGroup>
     <ClCompile Include="AABB.cpp" />
     <ClCompile Include="BoxCollider.cpp" />
-    <ClCompile Include="BVHNode.cpp" />
     <ClCompile Include="CircleCollider.cpp" />
     <ClCompile Include="Collider.cpp" />
     <ClCompile Include="BVH.cpp" />
+    <ClCompile Include="Component.cpp" />
     <ClCompile Include="Mat22.cpp" />
-    <ClCompile Include="Body.cpp" />
+    <ClCompile Include="Object.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -167,20 +167,26 @@
     <ClInclude Include="CircleCollider.h" />
     <ClInclude Include="Collider.h" />
     <ClInclude Include="BVH.h" />
+    <ClInclude Include="Component.h" />
     <ClInclude Include="FastMaxHeap.h" />
     <ClInclude Include="FastMinHeap.h" />
     <ClInclude Include="FastQueue.h" />
     <ClInclude Include="FastStack.h" />
     <ClInclude Include="FastVector.h" />
     <ClInclude Include="Mat22.h" />
-    <ClInclude Include="Body.h" />
+    <ClInclude Include="Object.h" />
     <ClInclude Include="ObjectPool.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="TJP.h" />
+    <ClInclude Include="TJPBodyEnums.h" />
+    <ClInclude Include="TJPBodyStructs.h" />
     <ClInclude Include="TJPMath.h" />
     <ClInclude Include="TJPMathEnums.h" />
     <ClInclude Include="Vec2.h" />
     <ClInclude Include="World.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\README.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

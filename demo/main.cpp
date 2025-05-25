@@ -47,8 +47,8 @@ static void initGUI()
 	if (window == NULL)
 		throw std::runtime_error("Failed to create GLFW window");
 	glfwMakeContextCurrent(window);
-	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
-		throw std::runtime_error("Failed to initialize GLAD");
+	/*if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
+		throw std::runtime_error("Failed to initialize GLAD");*/
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	ImGui_ImplGlfw_InitForOpenGL(window, true);
@@ -60,7 +60,7 @@ static void updateUI()
 	ImGui::Begin("Tools", nullptr, ImGuiWindowFlags_NoCollapse);
 	ImGui::SliderInt("vIter", &config.vIter, 1, 50);
 	ImGui::SliderInt("pIter", &config.pIter, 1, 50);
-	ImGui::SliderInt("fps", &config.fps, 1, 60);
+	ImGui::SliderInt("fps", &config.fps, 5, 60);
 	ImGui::End();
 }
 int main()

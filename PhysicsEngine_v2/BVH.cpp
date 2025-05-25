@@ -1,14 +1,15 @@
 #include "pch.h"
 #include "BVH.h"
+#include "Collider.h"
 
 #pragma region public
 BVH::BVH() : _pool([](BVHNode* node) { node->_height = 0; node->_moved = false; node->_parent = node->_left = node->_right = nullptr; }) {}
-BVHNode* BVH::insert(Collider* collider, const AABB& aabb)
+BVHNode* BVH::insert(Collider* collider)
 {
     BVHNode* node = _pool.get();
     // fatten aabb
     Vec2 r{ BVH::FATTEN_AABB, BVH::FATTEN_AABB };
-    node->_aabb = aabb;
+    node->_aabb = collider->aabb();
     node->_aabb += r;
     node->_aabb -= r;
     node->_collider = collider;

@@ -14,7 +14,7 @@ class BVH
 public:
     BVH();
     ~BVH() { delete _root; }
-    BVHNode* insert(Collider* collider, const AABB& aabb);
+    BVHNode* insert(Collider* collider);
     void remove(BVHNode* node);
     bool move(BVHNode* node, const AABB& sweepAABB, const Vec2& displacement); // sweepAABB = 물체의 시작위치AABB + 물체의 마지막위치AABB, displacement : 변위
     void makeCandidates(const std::vector<BVHNode*>& queryNodes, std::vector<std::pair<BVHNode*, BVHNode*>>& candidates);
