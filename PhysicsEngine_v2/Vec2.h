@@ -23,6 +23,8 @@ public:
 	Vec2 normalized() const;
 	Vec2 operator*(float val) const;
 	Vec2& operator*=(float val);
+	Vec2 operator/(float val) const;
+	Vec2& operator/=(float val);
 	Vec2 operator+(const Vec2& obj) const;
 	Vec2 operator-(const Vec2& obj) const;
 	Vec2& operator+=(const Vec2& obj);

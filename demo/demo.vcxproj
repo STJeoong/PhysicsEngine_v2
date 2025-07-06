@@ -104,6 +104,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>../PhysicsEngine_v2/;../thirdparty/</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -134,6 +136,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalIncludeDirectories>../PhysicsEngine_v2/;../thirdparty/</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -143,10 +147,9 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\thirdparty\glad\glad.c" />
-    <ClCompile Include="..\thirdparty\imgui_impl_glfw.cpp" />
-    <ClCompile Include="..\thirdparty\imgui_impl_opengl3.cpp" />
+    <ClCompile Include="Demo.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="Renderer.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PhysicsEngine_v2\PhysicsEngine_v2.vcxproj">
@@ -157,10 +160,9 @@
     <None Include="config.json" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\thirdparty\imgui_impl_glfw.h" />
-    <ClInclude Include="..\thirdparty\imgui_impl_opengl3.h" />
-    <ClInclude Include="..\thirdparty\imgui_impl_opengl3_loader.h" />
+    <ClInclude Include="Demo.h" />
     <ClInclude Include="DemoConfig.h" />
+    <ClInclude Include="Renderer.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

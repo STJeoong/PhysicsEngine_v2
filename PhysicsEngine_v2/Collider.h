@@ -10,7 +10,14 @@ class Collider
 public:
 	Collider(Object* obj) : _attachedObj(*obj) {}
 	virtual ~Collider() = default;
+	virtual Vec2 supportPoint(const Vec2& v) const = 0;
+	virtual bool isPerpendicularToEdge(const Vec2& v) const = 0;
+	virtual bool containsPoint(const Vec2& p) const = 0;
+	virtual bool isCircle() const = 0;
 	const AABB& aabb() const { return _aabb; }
+	Object& attachedObj() const { return _attachedObj; }
+	int layer() const { return _layer; }
+	void layer(int newLayer) { _layer = newLayer; }
 	BVHNode* node() const { return _node; }
 	bool isTrigger() const { return _isTrigger; }
 	float friction() const { return _friction; }
@@ -18,6 +25,9 @@ public:
 	float bouncinessThreshold() const { return _bouncinessThreshold; }
 	float mass() const { return _mass; }
 	float inertia() const { return _inertia; }
+	const std::vector<Collider*>& overlapped() const { return _overlapped; }
+	Vec2 toLocal(const Vec2& p) const;
+	Vec2 toWorld(const Vec2& p) const;
 protected:
 	Object& _attachedObj;
 	AABB _aabb = {};
@@ -25,6 +35,7 @@ protected:
 	std::vector<Collider*> _overlapped;
 
 	Vec2 _offset = {};
+	int _layer = 0;
 	bool _isTrigger = false;
 	float _density = 1.0f;
 	float _friction = 0.4f;

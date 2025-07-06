@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 #include "Vec2.h"
 #include "TJPBodyEnums.h"
 

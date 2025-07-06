@@ -1,5 +1,5 @@
 #pragma once
-
+#include <stdexcept>
 /// <summary>
 /// FastMinHeap vs std::priority_queue
 /// worst case(오름차순으로 1000만개 push) : 11982ms vs 13595ms

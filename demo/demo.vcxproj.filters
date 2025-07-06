@@ -9,22 +9,16 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
-    <Filter Include="소스 파일\thirdparty">
-      <UniqueIdentifier>{d3a9af51-88d4-44b8-98a1-d0f17c20bac4}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
-    <ClCompile Include="..\thirdparty\imgui_impl_glfw.cpp">
-      <Filter>소스 파일\thirdparty</Filter>
+    <ClCompile Include="Demo.cpp">
+      <Filter>소스 파일</Filter>
     </ClCompile>
-    <ClCompile Include="..\thirdparty\imgui_impl_opengl3.cpp">
-      <Filter>소스 파일\thirdparty</Filter>
-    </ClCompile>
-    <ClCompile Include="..\thirdparty\glad\glad.c">
-      <Filter>소스 파일\thirdparty</Filter>
+    <ClCompile Include="Renderer.cpp">
+      <Filter>소스 파일</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -36,14 +30,11 @@
     <ClInclude Include="DemoConfig.h">
       <Filter>소스 파일</Filter>
     </ClInclude>
-    <ClInclude Include="..\thirdparty\imgui_impl_glfw.h">
-      <Filter>소스 파일\thirdparty</Filter>
+    <ClInclude Include="Demo.h">
+      <Filter>소스 파일</Filter>
     </ClInclude>
-    <ClInclude Include="..\thirdparty\imgui_impl_opengl3.h">
-      <Filter>소스 파일\thirdparty</Filter>
-    </ClInclude>
-    <ClInclude Include="..\thirdparty\imgui_impl_opengl3_loader.h">
-      <Filter>소스 파일\thirdparty</Filter>
+    <ClInclude Include="Renderer.h">
+      <Filter>소스 파일</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

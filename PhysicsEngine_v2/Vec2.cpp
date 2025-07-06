@@ -1,7 +1,6 @@
 #include "pch.h"
 #include "Vec2.h"
 #include "Mat22.h"
-#include "TJPMathEnums.h"
 
 #pragma region public static
 float Vec2::dot(const Vec2& a, const Vec2& b) { return a.x * b.x + a.y * b.y; }
@@ -41,14 +40,13 @@ Vec2 Vec2::normalized() const
 }
 Vec2 Vec2::operator*(float val) const { return { x * val, y * val }; }
 Vec2& Vec2::operator*=(float val) { x *= val; y *= val; return *this; }
+Vec2 Vec2::operator/(float val) const { return { x / val, y / val }; }
+Vec2& Vec2::operator/=(float val) { x /= val; y /= val; return *this; }
 Vec2 Vec2::operator+(const Vec2& obj) const { return { x + obj.x, y + obj.y }; }
 Vec2 Vec2::operator-(const Vec2& obj) const { return { x - obj.x, y - obj.y }; }
 Vec2& Vec2::operator+=(const Vec2& obj) { x += obj.x; y += obj.y; return *this; }
 Vec2& Vec2::operator-=(const Vec2& obj) { x -= obj.x; y -= obj.y; return *this; }
-bool Vec2::operator==(const Vec2& obj) const
-{
-	return (*this - obj).squaredLen() <= SQR_EPSILON;
-}
+bool Vec2::operator==(const Vec2& obj) const { return (*this - obj).squaredLen() <= SQR_EPSILON; }
 #pragma endregion
 
 const Vec2 Vec2::X = { 1.0f, 0.0f };

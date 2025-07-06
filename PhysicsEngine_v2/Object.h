@@ -8,11 +8,14 @@
 class World;
 class Component;
 class Collider;
+class Collision;
 class Object
 {
+	friend class Collision;
+	friend class Contact;
 	friend class World;
 public:
-	Object(const BodyDef& def);
+	Object(World* world, const BodyDef& def, const Vec2& pos, float rot);
 	virtual ~Object();
 	template<typename T, typename... Args> requires std::derived_from<T, Component> && std::constructible_from<T, Object*, Args...>
 	T* addComponent(Args&&... args);
@@ -28,19 +31,21 @@ public:
 	float invM() const { return _invM; }
 	float invI() const { return _invI; }
 	bool fixedRot() const { return _flags & static_cast<uint8_t>(BodyFlag::FIXED_ROTATION); }
+	const Vec2& pos() const { return _pos; }
+	float rot() const { return _rot; }
 protected:
 	virtual void update(float dt);
-	virtual void onCollisionEnter(Collider* my, Collider* other);
-	virtual void onCollisionStay(Collider* my, Collider* other);
-	virtual void onCollisionExit(Collider* my, Collider* other);
+	virtual void onCollisionEnter(Collision* c, Collider* my, Collider* other);
+	virtual void onCollisionStay(Collision* c, Collider* my, Collider* other);
+	virtual void onCollisionExit(Collision* c, Collider* my, Collider* other);
 	virtual void onTriggerEnter(Collider* my, Collider* other);
 	virtual void onTriggerStay(Collider* my, Collider* other);
 	virtual void onTriggerExit(Collider* my, Collider* other);
 private:
 	void resetMassData();
 
+	World& _world;
 	bool _active = true;
-	World* _world = nullptr;
 	std::vector<Component*> _components;
 	std::vector<Collider*> _colliders;
 
@@ -52,10 +57,14 @@ private:
 	float _invI = 0.0f;
 
 	Vec2 _pos = {};
+	float _rot = 0.0f;
+	Vec2 _linearV = {};
+	float _angularV = 0.0f;
 	Vec2 _force = {};
 	float _torque = 0.0f;
-	Vec2 _linearVelocity = {};
-	float _angularVelocity = 0.0f;
+
+	Vec2 _oldPos = {};
+	float _oldRot = 0.0f;
 };
 
 template<typename T, typename ...Args> requires std::derived_from<T, Component> && std::constructible_from<T, Object*, Args...>

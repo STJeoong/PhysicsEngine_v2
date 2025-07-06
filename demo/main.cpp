@@ -1,114 +1,71 @@
-#include "DemoConfig.h"
-#include <iostream>
 #include <nlohmann/json.hpp>
-#include <fstream>
-#include <chrono>
-#include <thread>
 #include <World.h>
-
-#include <glad/glad.h>
-#include <GLFW/glfw3.h>
-#include <imgui_impl_glfw.h>
-#include <imgui_impl_opengl3.h>
+#include <SFML/Graphics.hpp>
+#include <Windows.h>
+#include <DbgHelp.h>
+#include "Demo.h"
+#pragma comment(lib, "DbgHelp.lib")
 
 using json = nlohmann::json;
-DemoConfig config = {};
-GLFWwindow* window = nullptr;
-static void loadConfig()
-{
-	std::ifstream file("config.json");
-	json j = json::parse(file);
-	j.get_to(config);
-}
-static void saveConfig()
-{
-	std::ofstream file("config.json");
-	json j = config;
-	if (file.is_open())
-	{
-		file << j.dump(4);
-		file.close();
-	}
-}
-static void glfwErrorCallback(int error, const char* description)
-{
-	fprintf(stderr, "GLFW Error %d: %s\n", error, description);
-}
-static void initGUI()
-{
-	glfwSetErrorCallback(glfwErrorCallback);
-	if (!glfwInit())
-		throw std::runtime_error("Failed to initialize GLFW");
-	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+World* world = nullptr;
+sf::RenderWindow window(sf::VideoMode({ 800, 600 }), "2D Physics Engine");
 
-	window = glfwCreateWindow(config.width, config.height, config.program.c_str(), NULL, NULL);
-	if (window == NULL)
-		throw std::runtime_error("Failed to create GLFW window");
-	glfwMakeContextCurrent(window);
-	/*if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
-		throw std::runtime_error("Failed to initialize GLAD");*/
-	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
-	ImGui_ImplGlfw_InitForOpenGL(window, true);
-	ImGui_ImplOpenGL3_Init("#version 330");
-	glClearColor(0.2f, 0.2f, 0.2f, 1.0f);
-}
-static void updateUI()
+static LONG WINAPI createDump(EXCEPTION_POINTERS* exceptPointers)
 {
-	ImGui::Begin("Tools", nullptr, ImGuiWindowFlags_NoCollapse);
-	ImGui::SliderInt("vIter", &config.vIter, 1, 50);
-	ImGui::SliderInt("pIter", &config.pIter, 1, 50);
-	ImGui::SliderInt("fps", &config.fps, 5, 60);
-	ImGui::End();
+	HANDLE hFile = CreateFile(L"C:/Users/taejeong/source/repos/PhysicsEngine_v2/demo/x64/dumpfile.dmp", GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+
+	if (hFile != INVALID_HANDLE_VALUE)
+	{
+		MINIDUMP_EXCEPTION_INFORMATION mdei;
+		mdei.ThreadId = GetCurrentThreadId();
+		mdei.ExceptionPointers = exceptPointers;
+		mdei.ClientPointers = FALSE;
+
+		MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hFile, MiniDumpNormal, &mdei, NULL, NULL);
+
+		CloseHandle(hFile);
+	}
+	return EXCEPTION_EXECUTE_HANDLER;
 }
+#include <iostream>
 int main()
 {
-	loadConfig();
+    SetUnhandledExceptionFilter(createDump);
 
-	try
-	{
-		initGUI();
+    sf::View originalView = window.getDefaultView();
+    sf::View zoomedView = window.getDefaultView();
+    zoomedView.zoom(1.0f / 10.0f);
 
-		World world;
-		while (!glfwWindowShouldClose(window))
-		{
-			auto dtMS = std::chrono::milliseconds(1000 / config.fps);
-			auto s = std::chrono::high_resolution_clock::now();
-			if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-				glfwSetWindowShouldClose(window, true);
-
-			world.update(1.0f / config.fps, config.vIter, config.pIter);
-
-			ImGui_ImplOpenGL3_NewFrame();
-			ImGui_ImplGlfw_NewFrame();
-			ImGui::NewFrame();
-			
-			updateUI();
-			ImGui::Render();
-			int bufferWidth, bufferHeight;
-			glfwGetFramebufferSize(window, &bufferWidth, &bufferHeight);
-			glViewport(0, 0, bufferWidth, bufferHeight);
-			glClear(GL_COLOR_BUFFER_BIT);
-			ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-			glfwSwapBuffers(window);
-			glfwPollEvents();
-			auto e = std::chrono::high_resolution_clock::now();
-			auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(e - s);
-			if (dtMS > elapsed)
-				std::this_thread::sleep_for(dtMS - elapsed);
-		}
-	}
-	catch (const std::exception& e)
-	{
-		std::cout << e.what();
-	}
-	saveConfig();
-	ImGui_ImplOpenGL3_Shutdown();
-	ImGui_ImplGlfw_Shutdown();
-	ImGui::DestroyContext();
-	glfwDestroyWindow(window);
-	glfwTerminate();
+    auto last = std::chrono::high_resolution_clock::now();
+    while (window.isOpen())
+    {
+        while (auto evt = window.pollEvent())
+        {
+            if (evt->is<sf::Event::Closed>())
+                window.close();
+            if (evt->is<sf::Event::KeyPressed>())
+            {
+                auto key = evt->getIf<sf::Event::KeyPressed>();
+                switch (key->code)
+                {
+                case sf::Keyboard::Key::Num0: demo0(); break;
+                /*case sf::Keyboard::Key::Num1: demo1(); break;
+                case sf::Keyboard::Key::Num2: demo2(); break;
+                case sf::Keyboard::Key::Num3: demo3(); break;
+                case sf::Keyboard::Key::Num4: demo4(); break;*/
+                case sf::Keyboard::Key::Escape: window.close(); break;
+                }
+            }
+        }
+        auto now = std::chrono::high_resolution_clock::now();
+        auto dt = std::chrono::duration_cast<std::chrono::milliseconds>(now - last);
+        if (dt.count() < 20ll) continue;
+        window.clear(sf::Color::Black);
+        if (world != nullptr)
+            world->update(0.02f, 8, 6);
+        window.setView(zoomedView);
+        window.display();
+        last = now;
+    }
 	return 0;
 }

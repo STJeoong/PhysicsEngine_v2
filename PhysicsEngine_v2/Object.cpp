@@ -3,9 +3,11 @@
 #include "Component.h"
 #include "Collider.h"
 #include "World.h"
+#include "TJPMath.h"
 
 #pragma region public
-Object::Object(const BodyDef& def) : _type(def.type), _flags(def.flags) {}
+Object::Object(World* world, const BodyDef& def, const Vec2& pos, float rot)
+	: _world(*world), _type(def.type), _flags(def.flags), _pos(pos), _rot(rot) {}
 Object::~Object()
 {
 	for (Component* comp : _components)
@@ -26,7 +28,7 @@ void Object::remove(Collider* collider)
 	auto it = std::find(_colliders.begin(), _colliders.end(), collider);
 	if (it == _colliders.end())
 		throw std::runtime_error("you try to remove non-existent collider");
-	_world->remove(collider);
+	_world.remove(collider);
 	delete collider;
 	_colliders.erase(it);
 	this->resetMassData();
@@ -42,16 +44,14 @@ void Object::active(bool flag)
 			continue;
 		if (_active)
 		{
-			if (_world != nullptr)
-				for (Collider* collider : _colliders)
-					_world->add(collider);
+			for (Collider* collider : _colliders)
+				_world.add(collider);
 			comp->onEnable();
 		}
 		else
 		{
-			if (_world != nullptr)
-				for (Collider* collider : _colliders)
-					_world->remove(collider);
+			for (Collider* collider : _colliders)
+				_world.remove(collider);
 			comp->onDisable();
 		}
 	}
@@ -67,25 +67,49 @@ void Object::update(float dt)
 {
 	for (Component* comp : _components)
 		if (comp->enabled())
-			comp->update(dt);
+		{
+			if (comp->_isFirstFrame)
+			{
+				comp->_isFirstFrame = false;
+				comp->start();
+			}
+			else
+				comp->update(dt);
+		}
+
+	if (_oldPos == _pos && std::abs(_oldRot - _rot) <= EPSILON)
+		return;
+
+	Vec2 displacement = _pos - _oldPos;
+	for (Collider* collider : _colliders)
+	{
+		const AABB& oldAABB = collider->aabb();
+		collider->updateAABB();
+		const AABB& newAABB = collider->aabb();
+		AABB combined = oldAABB + newAABB;
+		_world.move(collider, combined, displacement);
+	}
+
+	_oldPos = _pos;
+	_oldRot = _rot;
 }
-void Object::onCollisionEnter(Collider* my, Collider* other)
+void Object::onCollisionEnter(Collision* c, Collider* my, Collider* other)
 {
 	for (Component* comp : _components)
 		if (comp->enabled())
-			comp->onCollisionEnter(my, other);
+			comp->onCollisionEnter(c, my, other);
 }
-void Object::onCollisionStay(Collider* my, Collider* other)
+void Object::onCollisionStay(Collision* c, Collider* my, Collider* other)
 {
 	for (Component* comp : _components)
 		if (comp->enabled())
-			comp->onCollisionStay(my, other);
+			comp->onCollisionStay(c, my, other);
 }
-void Object::onCollisionExit(Collider* my, Collider* other)
+void Object::onCollisionExit(Collision* c, Collider* my, Collider* other)
 {
 	for (Component* comp : _components)
 		if (comp->enabled())
-			comp->onCollisionExit(my, other);
+			comp->onCollisionExit(c, my, other);
 }
 void Object::onTriggerEnter(Collider* my, Collider* other)
 {

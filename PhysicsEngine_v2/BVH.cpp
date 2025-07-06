@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "BVH.h"
 #include "Collider.h"
+#include "Object.h"
+#include "LayerFilter.h"
 
 #pragma region public
 BVH::BVH() : _pool([](BVHNode* node) { node->_height = 0; node->_moved = false; node->_parent = node->_left = node->_right = nullptr; }) {}
@@ -46,7 +48,7 @@ bool BVH::move(BVHNode* node, const AABB& sweepAABB, const Vec2& displacement)
     node->_moved = true;
     return true;
 }
-void BVH::makeCandidates(const std::vector<BVHNode*>& queryNodes, std::vector<std::pair<BVHNode*, BVHNode*>>& candidates)
+void BVH::makeCandidates(const std::vector<BVHNode*>& queryNodes, FastVector<std::pair<BVHNode*, BVHNode*>>& candidates)
 {
     for (BVHNode* queryNode : queryNodes)
     {
@@ -65,7 +67,16 @@ void BVH::makeCandidates(const std::vector<BVHNode*>& queryNodes, std::vector<st
                 _stk.push(node->_right);
                 continue;
             }
+            Collider* colliderA = node->collider();
+            Collider* colliderB = queryNode->collider();
+            Object& objA = colliderA->attachedObj();
+            Object& objB = colliderB->attachedObj();
+            auto it = std::find(colliderA->overlapped().begin(), colliderA->overlapped().end(), colliderB);
             if (node->_moved && queryNode->_moved && node < queryNode) continue;
+            if (!LayerFilter::detectable(colliderA->layer(), colliderB->layer()) || &objA == &objB || it != colliderA->overlapped().end() ||
+                ((!colliderA->isTrigger() && !colliderB->isTrigger()) && (objA.type() != BodyType::DYNAMIC && objB.type() != BodyType::DYNAMIC)) ||
+                ((colliderA->isTrigger() || colliderB->isTrigger()) && (objA.type() == BodyType::STATIC && objB.type() == BodyType::STATIC)))
+                continue;
             candidates.push_back({ std::min(node, queryNode), std::max(node, queryNode) });
         }
     }
