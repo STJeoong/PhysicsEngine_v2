@@ -11,12 +11,9 @@ private:
 	void solveVelocityConstraint(float friction);
 	void solvePositionConstraint();
 	void update();
-	bool operator==(const Contact& other) const;
 
 	Collider* _colliderA = nullptr;
 	Collider* _colliderB = nullptr;
-	Vec2 _pA = {};
-	Vec2 _pB = {};
 	Vec2 _localPA = {};
 	Vec2 _localPB = {};
 	Vec2 _rA = {};
@@ -37,4 +34,5 @@ private:
 	bool _isCircleB = false;
 	bool _isEdgeA = false;
 	bool _isEdgeB = false;
+	uint8_t _key = 0; // けけけけ けけけけ. 1bit : point(0), edge(1), 3bit : point or edge index. A(4bit. 1+3) B(4bit. 1+3)
 };

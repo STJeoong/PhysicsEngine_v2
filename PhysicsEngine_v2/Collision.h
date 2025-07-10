@@ -23,6 +23,10 @@ private:
 	bool gjk(FastVector<Vec2>& points);
 	void epa(FastVector<Vec2>& points);
 	void generateContact(const Vec2& normal);
+	void circleCircle(const Vec2& normal);
+	void circleEdge(const Vec2& normal);
+	void circlePoint(const Vec2& normal);
+	void polygonPolygon(const Vec2& normal, bool isEdgeA);
 	void fill(FastVector<Vec2>& points);
 
 	Collider* _colliderA = nullptr;

@@ -34,6 +34,9 @@ public:
     }
 protected:
     virtual void update(float dt) override;
+    virtual void onCollisionEnter(Collision* c, Collider* my, Collider* other) override;
+    virtual void onCollisionStay(Collision* c, Collider* my, Collider* other) override;
+    virtual void onCollisionExit(Collision* c, Collider* my, Collider* other) override;
 private:
     sf::Shape* _shape = nullptr;
 };

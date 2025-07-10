@@ -9,19 +9,20 @@ class Object;
 class Collider;
 class World
 {
+	friend class Object;
+	friend class Collider;
 public:
 	~World();
 	template<typename T, typename ...Args> requires std::derived_from<T, Object> && std::constructible_from<T, World*, Args...>
 	T* instantiate(Args&&... args);
 	void remove(Object* obj);
+	void update(float dt, int vIter, int pIter);
+	void gravity(const Vec2& newGravity) { _gravity = newGravity; }
+private:
 	void add(Collider* collider);
 	void remove(Collider* collider);
 	void move(Collider* collider, const AABB& sweepAABB, const Vec2& displacement);
-	void update(float dt, int vIter, int pIter);
-	void gravity(const Vec2& newGravity);
-private:
-	void pruneOldPairs();
-	void importNewPairs();
+	void updateCollisions();
 	void integrateVelocity(float dt);
 	void integratePosition(float dt);
 
@@ -29,11 +30,8 @@ private:
 	std::vector<Object*> _objs;
 	BVH _bvh;
 	std::vector<BVHNode*> _queryNodes;
-	std::vector<Collision> _oldPairs;
+	std::vector<Collision> _collisions;
 	FastVector<std::pair<BVHNode*, BVHNode*>> _newPairs;
-
-	bool _isObjRemoved = false;
-	bool _isOldPairRemoved = false;
 };
 
 template<typename T, typename ...Args> requires std::derived_from<T, Object> && std::constructible_from<T, World*, Args...>

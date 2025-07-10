@@ -16,7 +16,7 @@ struct BoxDef
 	float bounciness = 0.0f;
 	float bouncinessThreshold = 5.0f;
 	bool isTrigger = false;
-	Vec2 fullSize = { 1.0f, 1.0f };
+	Vec2 halfSize = { 0.5f, 0.5f };
 };
 struct CircleDef
 {

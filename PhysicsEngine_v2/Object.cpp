@@ -84,7 +84,7 @@ void Object::update(float dt)
 	for (Collider* collider : _colliders)
 	{
 		const AABB& oldAABB = collider->aabb();
-		collider->updateAABB();
+		collider->update();
 		const AABB& newAABB = collider->aabb();
 		AABB combined = oldAABB + newAABB;
 		_world.move(collider, combined, displacement);

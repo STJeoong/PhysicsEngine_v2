@@ -19,7 +19,6 @@ void World::remove(Object* obj)
 		this->remove(collider);
 	delete obj;
 	(*it) = nullptr;
-	_isObjRemoved = true;
 }
 void World::add(Collider* collider)
 {
@@ -36,13 +35,12 @@ void World::remove(Collider* collider)
 	collider->_node = nullptr;
 
 	// invoke exit event
-	for (auto it = _oldPairs.begin(); it != _oldPairs.end();)
+	for (auto it = _collisions.begin(); it != _collisions.end();)
 	{
-		it = std::find_if(it, _oldPairs.end(),
+		it = std::find_if(it, _collisions.end(),
 			[collider](auto& p) { return p._colliderA == collider || p._colliderB == collider; });
-		if (it == _oldPairs.end())
+		if (it == _collisions.end())
 			break;
-		_isOldPairRemoved = true;
 		it->invalidate();
 		++it;
 	}
@@ -63,44 +61,32 @@ void World::remove(Collider* collider)
 }
 void World::move(Collider* collider, const AABB& sweepAABB, const Vec2& displacement)
 {
-	_bvh.move(collider->node(), sweepAABB, displacement);
+	if (!_bvh.move(collider->node(), sweepAABB, displacement))
+		return;
 	auto it = std::find(_queryNodes.begin(), _queryNodes.end(), collider->node());
 	if (it == _queryNodes.end())
 		_queryNodes.push_back(collider->node());
 }
 void World::update(float dt, int vIter, int pIter)
 {
-	for (Object* obj : _objs)
-		if (obj != nullptr && obj->active())
-			obj->update(dt);
+	std::erase_if(_objs, [dt](auto& obj) { if (obj != nullptr && obj->active()) obj->update(dt); return obj == nullptr; });
 	
-	_newPairs.clear();
-	_bvh.makeCandidates(_queryNodes, _newPairs);
-	_queryNodes.clear();
-	this->pruneOldPairs();
-	this->importNewPairs();
+	this->updateCollisions();
 
-	this->integrateVelocity(dt);
-	for (auto& c : _oldPairs)
+	/*this->integrateVelocity(dt);
+	for (auto& c : _collisions)
 		if (!c.isInvalid())
 			c.init();
 	for (int i = 0; i < vIter; ++i)
-		for (auto& c : _oldPairs)
+		for (auto& c : _collisions)
 			if (!c.isInvalid())
 				c.solveVelocityConstraint();
-	this->integratePosition(dt);
+	this->integratePosition(dt);*/
 	for (int i = 0; i < pIter; ++i)
-		for (auto& c : _oldPairs)
+		for (auto& c : _collisions)
 			if (!c.isInvalid())
 				c.solvePositionConstraint();
-
-	if (_isObjRemoved)
-		std::erase(_objs, nullptr);
-	if (_isOldPairRemoved)
-		_oldPairs.erase(std::remove_if(_oldPairs.begin(), _oldPairs.end(), [](auto& c) { return c.isInvalid(); }), _oldPairs.end());
-	_isObjRemoved = _isOldPairRemoved = false;
 }
-void World::gravity(const Vec2& newGravity) { _gravity = newGravity; }
 #pragma endregion
 
 
@@ -108,17 +94,21 @@ void World::gravity(const Vec2& newGravity) { _gravity = newGravity; }
 
 
 #pragma region private
-void World::pruneOldPairs()
+void World::updateCollisions()
 {
-	for (auto& c : _oldPairs)
-	{
-		c.update();
-		if (c.isInvalid())
-			_isOldPairRemoved = true;
-	}
-}
-void World::importNewPairs()
-{
+	static int cnt = 0;
+	++cnt;
+
+	_newPairs.clear();
+	_bvh.makeCandidates(_queryNodes, _newPairs);
+	_queryNodes.clear();
+
+	// prune old collisions
+	if (cnt > 200 && !_collisions.empty())
+		int a = 1;
+	std::erase_if(_collisions, [](auto& c) { c.update(); return c.isInvalid(); });
+
+	// import new collisions
 	for (auto& p : _newPairs)
 	{
 		if (p.first == nullptr || p.second == nullptr)
@@ -126,13 +116,13 @@ void World::importNewPairs()
 		Collision c(p.first->collider(), p.second->collider());
 		if (c.isInvalid())
 			continue;
-		_oldPairs.push_back(c);
+		_collisions.push_back(c);
 	}
 }
 void World::integrateVelocity(float dt)
 {
 	for (Object* obj : _objs)
-		if (obj != nullptr && obj->type() == BodyType::DYNAMIC)
+		if (obj->type() == BodyType::DYNAMIC)
 		{
 			float gScale = obj->_gravityScale;
 			obj->_linearV += (obj->_force * obj->_invM + _gravity * gScale) * dt;
@@ -145,10 +135,9 @@ void World::integrateVelocity(float dt)
 void World::integratePosition(float dt)
 {
 	for (Object* obj : _objs)
-		if (obj != nullptr)
-		{
-			obj->_pos += obj->_linearV * dt;
-			obj->_rot += obj->_angularV * dt;
-		}
+	{
+		obj->_pos += obj->_linearV * dt;
+		obj->_rot += obj->_angularV * dt;
+	}
 }
 #pragma endregion

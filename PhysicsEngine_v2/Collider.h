@@ -3,16 +3,17 @@
 #include "AABB.h"
 class BVHNode;
 class Object;
+class World;
 class Collider
 {
 	friend class Object;
 	friend class World;
+	friend class Collision;
 public:
-	Collider(Object* obj) : _attachedObj(*obj) {}
+	Collider(Object* obj, World* world);
 	virtual ~Collider() = default;
 	virtual Vec2 supportPoint(const Vec2& v) const = 0;
 	virtual bool isPerpendicularToEdge(const Vec2& v) const = 0;
-	virtual bool containsPoint(const Vec2& p) const = 0;
 	virtual bool isCircle() const = 0;
 	const AABB& aabb() const { return _aabb; }
 	Object& attachedObj() const { return _attachedObj; }
@@ -28,6 +29,10 @@ public:
 	const std::vector<Collider*>& overlapped() const { return _overlapped; }
 	Vec2 toLocal(const Vec2& p) const;
 	Vec2 toWorld(const Vec2& p) const;
+	virtual uint8_t edgeIdx(const Vec2& v) const = 0;
+	virtual uint8_t pointIdx(const Vec2& v) const = 0;
+	virtual Vec2 point(uint8_t idx) const = 0;
+	virtual int pointCount() const = 0;
 protected:
 	Object& _attachedObj;
 	AABB _aabb = {};
@@ -44,5 +49,5 @@ protected:
 	float _mass = 0.0f;
 	float _inertia = 0.0f;
 private:
-	virtual void updateAABB() = 0;
+	virtual void update() = 0; // update information (AABB, points etc...)
 };

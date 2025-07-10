@@ -22,7 +22,7 @@ public:
 	template<typename T> requires std::derived_from<T, Component>
 	T* getComponent();
 	void remove(Component* component);
-	template<typename T, typename... Args> requires std::derived_from<T, Collider> && std::constructible_from<T, Object*, Args...>
+	template<typename T, typename... Args> requires std::derived_from<T, Collider> && std::constructible_from<T, Object*, World*, Args...>
 	T* addCollider(Args&&... args);
 	void remove(Collider* collider);
 	BodyType type() const { return _type; }
@@ -83,10 +83,10 @@ inline T* Object::getComponent()
 			return ret;
 	return nullptr;
 }
-template<typename T, typename ...Args> requires std::derived_from<T, Collider> && std::constructible_from<T, Object*, Args...>
-inline T* Object::addCollider(Args && ...args)
+template<typename T, typename ...Args> requires std::derived_from<T, Collider> && std::constructible_from<T, Object*, World*, Args...>
+inline T* Object::addCollider(Args&& ...args)
 {
-	T* ret = new T(this, std::forward<Args>(args)...);
+	T* ret = new T(this, &_world, std::forward<Args>(args)...);
 	_colliders.push_back(ret);
 	this->resetMassData();
 	return ret;

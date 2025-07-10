@@ -7,6 +7,8 @@ extern World* world;
 
 void demo0()
 {
+    LayerFilter::enable(0, 0);
+
     delete world;
     world = new World;
     world->gravity({0.0f, 10.0f});
@@ -19,9 +21,13 @@ void demo0()
     }
     {
         BoxDef def = {};
-        def.fullSize = { 500.0f, 20.0f };
+        def.halfSize = { 250.0f, 10.0f };
         def.bouncinessThreshold = 50.0f;
-        floor->addComponent<Renderer>(new sf::RectangleShape({ def.fullSize.x, def.fullSize.y }), def.fullSize / 2.0f);
+        floor->addCollider<BoxCollider>(def);
+        Renderer* r = floor->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
     }
 
     Object* obj = nullptr;
@@ -32,9 +38,47 @@ void demo0()
     }
     {
         BoxDef def = {};
-        def.fullSize = { 2.0f, 2.0f };
+        def.halfSize = { 1.0f, 1.0f };
         def.bouncinessThreshold = 0.4f;
-        obj->addComponent<Renderer>(new sf::RectangleShape({ def.fullSize.x, def.fullSize.y }), def.fullSize / 2.0f);
+        obj->addCollider<BoxCollider>(def);
+        Renderer* r = obj->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+        sf::Color c = sf::Color::Red;
+        c.a = 130;
+        r->fillColor(c);
+    }
+
+    Object* obj2 = nullptr;
+    {
+        BodyDef def = {};
+        def.type = BodyType::DYNAMIC;
+        obj2 = world->instantiate<Object>(def, Vec2{ 400.0f, 280.0f }, 1.0f);
+    }
+    {
+        BoxDef def = {};
+        def.halfSize = { 1.0f, 1.0f };
+        def.bouncinessThreshold = 0.4f;
+        obj2->addCollider<BoxCollider>(def);
+        Renderer* r = obj2->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+        sf::Color c = sf::Color::Red;
+        c.a = 130;
+        r->fillColor(c);
+    }
+
+    Object* obj3 = nullptr;
+    {
+        BodyDef def = {};
+        def.type = BodyType::DYNAMIC;
+        obj3 = world->instantiate<Object>(def, Vec2{ 415.0f, 323.5f }, 0.0f);
+    }
+    {
+        CircleDef def = {};
+        def.radius = 1.0f;
+        def.bouncinessThreshold = 0.4f;
+        obj3->addCollider<CircleCollider>(def);
+        Renderer* r = obj3->addComponent<Renderer>(new sf::CircleShape(1.0f), Vec2(def.radius, def.radius));
+        sf::Color c = sf::Color::Red;
+        c.a = 130;
+        r->fillColor(c);
     }
 }
 
