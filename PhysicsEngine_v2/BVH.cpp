@@ -8,7 +8,11 @@
 BVH::BVH() : _pool([](BVHNode* node) { node->_height = 0; node->_moved = false; node->_parent = node->_left = node->_right = nullptr; }) {}
 BVHNode* BVH::insert(Collider* collider)
 {
+    static int cnt = -1; // TODO : overflow?
+
     BVHNode* node = _pool.get();
+    if (node->_id == -1)
+        node->_id = ++cnt;
     node->_aabb = collider->aabb();
     node->_collider = collider;
     node->_moved = true;
@@ -53,12 +57,17 @@ void BVH::makeCandidates(const std::vector<BVHNode*>& queryNodes, FastVector<std
             Object& objA = colliderA->attachedObj();
             Object& objB = colliderB->attachedObj();
             auto it = std::find(colliderA->overlapped().begin(), colliderA->overlapped().end(), colliderB);
-            if (node->_moved && queryNode->_moved && node < queryNode) continue;
+            if (node->_moved && queryNode->_moved && node->_id < queryNode->_id) continue;
+            //if (node->_moved && queryNode->_moved && node < queryNode) continue;
             if (!LayerFilter::detectable(colliderA->layer(), colliderB->layer()) || &objA == &objB || it != colliderA->overlapped().end() ||
                 ((!colliderA->isTrigger() && !colliderB->isTrigger()) && (objA.type() != BodyType::DYNAMIC && objB.type() != BodyType::DYNAMIC)) ||
                 ((colliderA->isTrigger() || colliderB->isTrigger()) && (objA.type() == BodyType::STATIC && objB.type() == BodyType::STATIC)))
                 continue;
-            candidates.push_back({ std::min(node, queryNode), std::max(node, queryNode) });
+            if (node->_id < queryNode->_id)
+                candidates.push_back({ node, queryNode });
+            else
+                candidates.push_back({ queryNode, node });
+            //candidates.push_back({ std::min(node, queryNode), std::max(node, queryNode) });
         }
     }
     for (BVHNode* queryNode : queryNodes)

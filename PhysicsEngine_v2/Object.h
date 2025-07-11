@@ -33,6 +33,10 @@ public:
 	bool fixedRot() const { return _flags & static_cast<uint8_t>(BodyFlag::FIXED_ROTATION); }
 	const Vec2& pos() const { return _pos; }
 	float rot() const { return _rot; }
+	const Vec2& linearV() const { return _linearV; }
+	float angularV() const { return _angularV; }
+	void linearV(const Vec2& v) { _linearV = v; }
+	void angularV(float v) { _angularV = v; }
 protected:
 	virtual void update(float dt);
 	virtual void onCollisionEnter(Collision* c, Collider* my, Collider* other);

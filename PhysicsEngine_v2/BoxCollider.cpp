@@ -84,6 +84,21 @@ uint8_t BoxCollider::pointIdx(const Vec2& v) const
 }
 Vec2 BoxCollider::point(uint8_t idx) const { return _points[idx]; }
 int BoxCollider::pointCount() const { return 4; }
+std::pair<float, float> BoxCollider::project(const Vec2& axis) const
+{
+	float lo, hi;
+
+	lo = hi = Vec2::dot(axis, _points[0]);
+	for (int i = 1; i < 4; ++i)
+	{
+		float val = Vec2::dot(axis, _points[i]);
+		if (val < lo)
+			lo = val;
+		if (val > hi)
+			hi = val;
+	}
+	return { lo, hi };
+}
 #pragma endregion
 
 

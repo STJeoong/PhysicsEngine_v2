@@ -32,6 +32,12 @@ uint8_t CircleCollider::edgeIdx(const Vec2& v) const { return 0; }
 uint8_t CircleCollider::pointIdx(const Vec2& v) const { return 0; }
 Vec2 CircleCollider::point(uint8_t idx) const { return {}; }
 int CircleCollider::pointCount() const { return 0; }
+std::pair<float, float> CircleCollider::project(const Vec2& axis) const
+{
+	float val = Vec2::dot(axis, this->toWorld({}));
+
+	return { val - _radius, val + _radius };
+}
 #pragma endregion
 
 

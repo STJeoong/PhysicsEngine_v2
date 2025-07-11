@@ -5,7 +5,7 @@
 
 extern World* world;
 
-void demo0()
+void demo1()
 {
     LayerFilter::enable(0, 0);
 
@@ -29,13 +29,28 @@ void demo0()
         c.a = 130;
         r->fillColor(c);
     }
+    Object* floor2 = nullptr;
+    {
+        BodyDef def = {};
+        def.type = BodyType::STATIC;
+        floor2 = world->instantiate<Object>(def, Vec2{ 430.0f, 310.0f }, 0.0f);
+    }
+    {
+        BoxDef def = {};
+        def.halfSize = { 10.0f, 2.0f };
+        def.bouncinessThreshold = 50.0f;
+        floor2->addCollider<BoxCollider>(def);
+        Renderer* r = floor2->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
+    }
 
     Object* obj = nullptr;
     {
         BodyDef def = {};
         def.type = BodyType::DYNAMIC;
         obj = world->instantiate<Object>(def, Vec2{ 405.0f, 300.0f }, 0.0f);
-        obj->addComponent<ContactDebug>();
     }
     {
         BoxDef def = {};
@@ -53,7 +68,6 @@ void demo0()
         BodyDef def = {};
         def.type = BodyType::DYNAMIC;
         obj2 = world->instantiate<Object>(def, Vec2{ 400.0f, 280.0f }, 1.0f);
-        obj2->addComponent<ContactDebug>();
     }
     {
         BoxDef def = {};
@@ -70,8 +84,7 @@ void demo0()
     {
         BodyDef def = {};
         def.type = BodyType::DYNAMIC;
-        obj3 = world->instantiate<Object>(def, Vec2{ 415.0f, 325.0f }, 0.0f);
-        obj3->addComponent<ContactDebug>();
+        obj3 = world->instantiate<Object>(def, Vec2{ 415.0f, 315.0f }, 0.0f);
     }
     {
         CircleDef def = {};
@@ -79,6 +92,23 @@ void demo0()
         def.bouncinessThreshold = 0.4f;
         obj3->addCollider<CircleCollider>(def);
         Renderer* r = obj3->addComponent<Renderer>(new sf::CircleShape(1.0f), Vec2(def.radius, def.radius));
+        sf::Color c = sf::Color::Red;
+        c.a = 130;
+        r->fillColor(c);
+    }
+    Object* obj4 = nullptr;
+    {
+        BodyDef def = {};
+        def.type = BodyType::DYNAMIC;
+        obj4 = world->instantiate<Object>(def, Vec2{ 425.0f, 305.5f }, 0.0f);
+        obj4->linearV({ -2.0f,0.0f });
+    }
+    {
+        CircleDef def = {};
+        def.radius = 1.0f;
+        def.bouncinessThreshold = 0.4f;
+        obj4->addCollider<CircleCollider>(def);
+        Renderer* r = obj4->addComponent<Renderer>(new sf::CircleShape(1.0f), Vec2(def.radius, def.radius));
         sf::Color c = sf::Color::Red;
         c.a = 130;
         r->fillColor(c);
@@ -173,46 +203,53 @@ void demo0()
 //    g10->moveTo({ 400.5f, 300.0f });
 //    g3->moveTo({ 400.0f, 330.0f });
 //}
-//// square pyramid
-//void demo2()
-//{
-//    S_BoxDef def3;
-//    def3.halfSize = { 250.0f, 10.0f };
-//    def3.bouncinessThreshold = 50.0f;
-//    GameObject* g3 = World::instantiate(); // floor
-//    BoxCollider2D* c3 = g3->addComponent<BoxCollider2D>(def3);
-//    auto r = g3->addComponent<Renderder>(new sf::RectangleShape({ def3.halfSize.x() * 2, def3.halfSize.y() * 2 }), def3.halfSize);
-//    sf::Color c = sf::Color::Blue;
-//    c.a = 130;
-//    r->fillColor(c);
-//    //g3->moveTo({ 400.0f, 305.0f });
-//    g3->moveTo({ 400.0f, 335.0f });
-//
-//    //Point2D startPoint = { 402.0f, 290.5f };
-//    Point2D startPoint = { 372.0f, 300.5f };
-//    Vector2D dx = { 2.15f, 0.0f };
-//    Vector2D dy = { 0.0f, 2.25f };
-//    for (int i = 0; i < 25; ++i)
-//    {
-//        Point2D from = startPoint + Vector2D(1.0f, 0.0f) * (float)i;
-//        for (int j = 0; j < 25 - i; ++j)
-//        {
-//            S_BoxDef def;
-//            def.halfSize = { 1.0f,1.0f };
-//            GameObject* obj = World::instantiate();
-//            RigidBody2D* rigid = obj->addComponent<RigidBody2D>();
-//            obj->addComponent<BoxCollider2D>(def);
-//            obj->addComponent<ContactDebug>();
-//            Renderder* renderer = obj->addComponent<Renderder>(new sf::RectangleShape({ def.halfSize.x() * 2, def.halfSize.y() * 2 }), def.halfSize);
-//            sf::Color color = sf::Color::Red;
-//            color.a = 130;
-//            renderer->fillColor(color);
-//            obj->moveTo(from + dx * (float)j - dy * (float)i);
-//
-//            obj->name("(" + std::to_string(i) + " " + std::to_string(j) + ")");
-//        }
-//    }
-//}
+// square pyramid
+void demo2()
+{
+    delete world;
+    world = new World();
+    world->gravity({ 0.0f, 10.0f });
+
+    {
+        BodyDef bodyDef{};
+        BoxDef boxDef{};
+
+        bodyDef.type = BodyType::STATIC;
+        boxDef.halfSize = { 250.0f, 10.0f };
+        boxDef.bouncinessThreshold = 50.0f;
+        Object* g3 = world->instantiate<Object>(bodyDef, Vec2{ 400.0f, 335.0f }, 0.0f); // floor
+        BoxCollider* c3 = g3->addCollider<BoxCollider>(boxDef);
+        auto r = g3->addComponent<Renderer>(new sf::RectangleShape({ boxDef.halfSize.x * 2, boxDef.halfSize.y * 2 }), boxDef.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
+    }
+    //g3->moveTo({ 400.0f, 305.0f });
+    //g3->moveTo({ 400.0f, 335.0f });
+
+    //Point2D startPoint = { 402.0f, 290.5f };
+    Vec2 startPoint = { 372.0f, 300.5f };
+    Vec2 dx = { 2.15f, 0.0f };
+    Vec2 dy = { 0.0f, 2.25f };
+    for (int i = 0; i < 25; ++i)
+    {
+        Vec2 from = startPoint + Vec2(1.0f, 0.0f) * (float)i;
+        for (int j = 0; j < 25 - i; ++j)
+        {
+            BodyDef bodyDef{};
+            BoxDef def;
+
+            bodyDef.type = BodyType::DYNAMIC;
+            def.halfSize = { 1.0f,1.0f };
+            Object* obj = world->instantiate<Object>(bodyDef, from + dx * (float)j - dy * (float)i, 0.0f);
+            obj->addCollider <BoxCollider>(def);
+            Renderer* renderer = obj->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+            sf::Color color = sf::Color::Red;
+            color.a = 130;
+            renderer->fillColor(color);
+        }
+    }
+}
 //// circle pyramid
 //void demo3()
 //{

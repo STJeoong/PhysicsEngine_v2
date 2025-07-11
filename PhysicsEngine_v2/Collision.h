@@ -28,6 +28,7 @@ private:
 	void circlePoint(const Vec2& normal);
 	void polygonPolygon(const Vec2& normal, bool isEdgeA);
 	void fill(FastVector<Vec2>& points);
+	//bool sat();  sat는 deep penetration에 대한 normal에 대응하지 못함(어떻게 하려면 할 수도?)
 
 	Collider* _colliderA = nullptr;
 	Collider* _colliderB = nullptr;

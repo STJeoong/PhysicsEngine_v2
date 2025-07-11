@@ -9,6 +9,7 @@ public:
     bool isLeaf() const { return _left == nullptr; }
     Collider* collider() const { return _collider; }
 private:
+    int _id = -1;
     AABB _aabb; // 노드가 나타내는 AABB정보. 노드가 관리하는 공간의 경계를 뜻함.
     BVHNode* _parent = nullptr;
     BVHNode* _left = nullptr;

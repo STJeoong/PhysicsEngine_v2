@@ -14,6 +14,7 @@ public:
 	virtual uint8_t pointIdx(const Vec2& v) const override;
 	virtual Vec2 point(uint8_t idx) const override;
 	virtual int pointCount() const override;
+	virtual std::pair<float, float> project(const Vec2& axis) const override;
 private:
 	virtual void update() override;
 

@@ -12,9 +12,6 @@ class Collider
 public:
 	Collider(Object* obj);
 	virtual ~Collider() = default;
-	virtual Vec2 supportPoint(const Vec2& v) const = 0;
-	virtual bool isPerpendicularToEdge(const Vec2& v) const = 0;
-	virtual bool isCircle() const = 0;
 	const AABB& aabb() const { return _aabb; }
 	Object& attachedObj() const { return _attachedObj; }
 	int layer() const { return _layer; }
@@ -29,10 +26,14 @@ public:
 	const std::vector<Collider*>& overlapped() const { return _overlapped; }
 	Vec2 toLocal(const Vec2& p) const;
 	Vec2 toWorld(const Vec2& p) const;
+	virtual Vec2 supportPoint(const Vec2& v) const = 0;
+	virtual bool isPerpendicularToEdge(const Vec2& v) const = 0;
+	virtual bool isCircle() const = 0;
 	virtual uint8_t edgeIdx(const Vec2& v) const = 0;
 	virtual uint8_t pointIdx(const Vec2& v) const = 0;
 	virtual Vec2 point(uint8_t idx) const = 0;
 	virtual int pointCount() const = 0;
+	virtual std::pair<float, float> project(const Vec2& axis) const = 0;
 protected:
 	Object& _attachedObj;
 	AABB _aabb = {};

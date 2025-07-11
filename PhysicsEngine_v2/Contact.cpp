@@ -120,38 +120,11 @@ void Contact::update()
 	}
 	else
 	{
-		Collider* criteria = nullptr;
-		if (_isEdgeA || (_isCircleA && !_isEdgeB))
-			criteria = _colliderA;
-		else
-			criteria = _colliderB;
+		Collider* criteria = _isEdgeA ? _colliderA : _colliderB;
 		_normal = Mat22(criteria->attachedObj().rot()) * _localNormal;
 		pA = _colliderA->toWorld(_localPA);
 		pB = _colliderB->toWorld(_localPB);
 	}
-	/*else if (_isCircleA && _isEdgeB)
-	{
-		_normal = Mat22(_colliderB->attachedObj().rot()) * _localNormal;
-		pA = _colliderA->supportPoint(_normal);
-		pB = _colliderB->toWorld(_localPB);
-	}
-	else if (_isCircleB && _isEdgeA)
-	{
-		_normal = Mat22(_colliderA->attachedObj().rot()) * _localNormal;
-		pA = _colliderA->toWorld(_localPA);
-		pB = _colliderB->supportPoint(_normal * -1.0f);
-	}
-	else
-	{
-		Collider* criteria = nullptr;
-		if (_isCircleA || _isEdgeA)
-			criteria = _colliderA;
-		else
-			criteria = _colliderB;
-		_normal = Mat22(criteria->attachedObj().rot()) * _localNormal;
-		pA = _colliderA->toWorld(_localPA);
-		pB = _colliderB->toWorld(_localPB);
-	}*/
 	_rA = pA - cA;
 	_rB = pB - cB;
 	_depth = Vec2::dot(pA - pB, _normal);
