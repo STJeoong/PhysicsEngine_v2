@@ -34,7 +34,7 @@ int main()
 
     sf::View originalView = window.getDefaultView();
     sf::View zoomedView = window.getDefaultView();
-    zoomedView.zoom(1.0f / 10.0f);
+    zoomedView.zoom(1.0f / 6.0f);
 
     demo1();
     auto last = std::chrono::high_resolution_clock::now();
@@ -51,8 +51,8 @@ int main()
                 {
                 case sf::Keyboard::Key::Num1: demo1(); break;
                 case sf::Keyboard::Key::Num2: demo2(); break;
-                /*case sf::Keyboard::Key::Num3: demo3(); break;
-                case sf::Keyboard::Key::Num4: demo4(); break;*/
+                case sf::Keyboard::Key::Num3: demo3(); break;
+                case sf::Keyboard::Key::Num4: demo4(); break;
                 case sf::Keyboard::Key::Escape: window.close(); break;
                 }
             }
@@ -62,7 +62,7 @@ int main()
         if (dt.count() < 20ll) continue;
         window.clear(sf::Color::Black);
         if (world != nullptr)
-            world->update(0.02f, 8, 3);
+            world->update(0.02f, 8, 6);
         window.setView(zoomedView);
         window.display();
         last += std::chrono::milliseconds(20);

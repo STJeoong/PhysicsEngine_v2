@@ -100,8 +100,8 @@ void demo1()
     {
         BodyDef def = {};
         def.type = BodyType::DYNAMIC;
-        obj4 = world->instantiate<Object>(def, Vec2{ 425.0f, 305.5f }, 0.0f);
-        obj4->linearV({ -2.0f,0.0f });
+        obj4 = world->instantiate<Object>(def, Vec2{ 415.0f, 305.5f }, 0.0f);
+        //obj4->linearV({ -2.0f,0.0f });
     }
     {
         CircleDef def = {};
@@ -231,10 +231,10 @@ void demo2()
     Vec2 startPoint = { 372.0f, 300.5f };
     Vec2 dx = { 2.15f, 0.0f };
     Vec2 dy = { 0.0f, 2.25f };
-    for (int i = 0; i < 25; ++i)
+    for (int i = 0; i < 45; ++i)
     {
         Vec2 from = startPoint + Vec2(1.0f, 0.0f) * (float)i;
-        for (int j = 0; j < 25 - i; ++j)
+        for (int j = 0; j < 45 - i; ++j)
         {
             BodyDef bodyDef{};
             BoxDef def;
@@ -251,76 +251,81 @@ void demo2()
     }
 }
 //// circle pyramid
-//void demo3()
-//{
-//    S_BoxDef def3;
-//    def3.halfSize = { 250.0f, 10.0f };
-//    S_BoxDef def4;
-//    def4.halfSize = { 1.0f, 250.0f };
-//    S_BoxDef def5;
-//    def5.halfSize = { 1.0f, 250.0f };
-//    GameObject* g3 = World::instantiate(); // floor
-//    GameObject* g4 = World::instantiate(); // floor
-//    GameObject* g5 = World::instantiate(); // floor
-//    g3->addComponent<BoxCollider2D>(def3);
-//    g4->addComponent<BoxCollider2D>(def4);
-//    g5->addComponent<BoxCollider2D>(def5);
-//    g3->addComponent<Renderder>(new sf::RectangleShape({ def3.halfSize.x() * 2, def3.halfSize.y() * 2 }), def3.halfSize);
-//    g4->addComponent<Renderder>(new sf::RectangleShape({ def4.halfSize.x() * 2, def4.halfSize.y() * 2 }), def4.halfSize);
-//    g5->addComponent<Renderder>(new sf::RectangleShape({ def5.halfSize.x() * 2, def5.halfSize.y() * 2 }), def5.halfSize);
-//    g3->moveTo({ 400.0f, 335.0f });
-//    g4->moveTo({ 420.0f, 155.0f });
-//    g5->moveTo({ 360.0f, 155.0f });
-//
-//    Point2D startPoint = { 372.0f, 320.5f };
-//    Vector2D dx = { 2.15f, 0.0f };
-//    Vector2D dy = { 0.0f, 2.25f };
-//    for (int i = 0; i < 20; ++i)
-//    {
-//        Point2D from = startPoint + Vector2D(1.0f, 0.0f) * (float)i;
-//        for (int j = 0; j < 20 - i; ++j)
-//        {
-//            S_CircleDef def;
-//            def.radius = 1.0f;
-//            GameObject* obj = World::instantiate();
-//            RigidBody2D* rigid = obj->addComponent<RigidBody2D>();
-//            obj->addComponent<CircleCollider>(def);
-//            obj->addComponent<ContactDebug>();
-//            Renderder* renderer = obj->addComponent<Renderder>(new sf::CircleShape(def.radius), Vector2D{ def.radius, def.radius });
-//            sf::Color color = sf::Color::Red;
-//            color.a = 130;
-//            renderer->fillColor(color);
-//            obj->moveTo(from + dx * (float)j - dy * (float)i);
-//            //obj->moveTo(startPoint + dx * (float)j - dy * (float)i);
-//        }
-//    }
-//}
+void demo3()
+{
+    delete world;
+    world = new World();
+    world->gravity({ 0.0f, 10.0f });
+
+    BodyDef bodyDef = {};
+    bodyDef.type = BodyType::STATIC;
+    BoxDef def3;
+    def3.halfSize = { 250.0f, 10.0f };
+    BoxDef def4;
+    def4.halfSize = { 1.0f, 250.0f };
+    BoxDef def5;
+    def5.halfSize = { 1.0f, 250.0f };
+    Object* g3 = world->instantiate<Object>(bodyDef, Vec2(400.0f, 335.0f), 0.0f); // floor
+    Object* g4 = world->instantiate<Object>(bodyDef, Vec2(420.0f, 155.0f), 0.0f); // floor
+    Object* g5 = world->instantiate<Object>(bodyDef, Vec2(360.0f, 155.0f), 0.0f); // floor
+    g3->addCollider<BoxCollider>(def3);
+    g4->addCollider<BoxCollider>(def4);
+    g5->addCollider<BoxCollider>(def5);
+    g3->addComponent<Renderer>(new sf::RectangleShape({ def3.halfSize.x * 2, def3.halfSize.y * 2 }), def3.halfSize);
+    g4->addComponent<Renderer>(new sf::RectangleShape({ def4.halfSize.x * 2, def4.halfSize.y * 2 }), def4.halfSize);
+    g5->addComponent<Renderer>(new sf::RectangleShape({ def5.halfSize.x * 2, def5.halfSize.y * 2 }), def5.halfSize);
+
+    Vec2 startPoint = { 372.0f, 320.5f };
+    Vec2 dx = { 2.15f, 0.0f };
+    Vec2 dy = { 0.0f, 2.25f };
+    for (int i = 0; i < 20; ++i)
+    {
+        Vec2 from = startPoint + Vec2(1.0f, 0.0f) * (float)i;
+        for (int j = 0; j < 20 - i; ++j)
+        {
+            bodyDef.type = BodyType::DYNAMIC;
+            CircleDef def;
+            def.radius = 1.0f;
+            Object* obj = world->instantiate<Object>(bodyDef, from + dx * (float)j - dy * (float)i, 0.0f);
+            obj->addCollider<CircleCollider>(def);
+            Renderer* renderer = obj->addComponent<Renderer>(new sf::CircleShape(def.radius), Vec2{ def.radius, def.radius });
+            sf::Color color = sf::Color::Red;
+            color.a = 130;
+            renderer->fillColor(color);
+            //obj->moveTo(startPoint + dx * (float)j - dy * (float)i);
+        }
+    }
+}
 //// test bounciness (circle)
-//void demo4()
-//{
-//    S_BoxDef def3;
-//    def3.halfSize = { 250.0f, 10.0f };
-//    def3.bouncinessThreshold = 50000.0f;
-//    GameObject* g3 = World::instantiate(); // floor
-//    BoxCollider2D* c3 = g3->addComponent<BoxCollider2D>(def3);
-//    g3->addComponent<Renderder>(new sf::RectangleShape({ def3.halfSize.x() * 2, def3.halfSize.y() * 2 }), def3.halfSize);
-//    g3->moveTo({ 400.0f, 330.0f });
-//
-//    Vector2D dx = { 3.0f, 0.0f };
-//    Point2D from = { 390.0f, 300.0f };
-//    for (int i = 0; i < 11; ++i)
-//    {
-//        S_CircleDef def;
-//        def.radius = 1.0f;
-//        def.bounciness = 0.1f * i;
-//        GameObject* obj = World::instantiate();
-//        obj->addComponent<RigidBody2D>();
-//        obj->addComponent<CircleCollider>(def);
-//        obj->addComponent<ContactDebug>();
-//        Renderder* renderer = obj->addComponent<Renderder>(new sf::CircleShape({ def.radius }), Vector2D(def.radius, def.radius));
-//        sf::Color color = sf::Color::Red;
-//        color.a = 130;
-//        renderer->fillColor(color);
-//        obj->moveTo(from + dx * (float)i);
-//    }
-//}
+void demo4()
+{
+    delete world;
+    world = new World();
+    world->gravity({ 0.0f, 10.0f });
+
+    BodyDef bodyDef = {};
+    bodyDef.type = BodyType::STATIC;
+    BoxDef def3;
+    def3.halfSize = { 250.0f, 10.0f };
+    def3.bouncinessThreshold = 50000.0f;
+    Object* g3 = world->instantiate<Object>(bodyDef, Vec2(400.0f, 330.0f), 0.0f); // floor
+    BoxCollider* c3 = g3->addCollider<BoxCollider>(def3);
+    g3->addComponent<Renderer>(new sf::RectangleShape({ def3.halfSize.x * 2, def3.halfSize.y * 2 }), def3.halfSize);
+
+    Vec2 dx = { 3.0f, 0.0f };
+    Vec2 from = { 390.0f, 300.0f };
+    for (int i = 0; i < 11; ++i)
+    {
+        bodyDef.type = BodyType::DYNAMIC;
+        CircleDef def;
+        def.radius = 1.0f;
+        def.bounciness = 0.1f * i;
+        Object* obj = world->instantiate<Object>(bodyDef, from + dx * (float)i, 0.0f);
+        obj->addCollider<CircleCollider>(def);
+        obj->addComponent<ContactDebug>();
+        Renderer* renderer = obj->addComponent<Renderer>(new sf::CircleShape({ def.radius }), Vec2(def.radius, def.radius));
+        sf::Color color = sf::Color::Red;
+        color.a = 130;
+        renderer->fillColor(color);
+    }
+}
