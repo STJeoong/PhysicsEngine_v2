@@ -3,7 +3,7 @@
 
 
 #pragma region public
-CircleCollider::CircleCollider(Object* obj, World* world, const CircleDef& def) : Collider(obj, world)
+CircleCollider::CircleCollider(Object* obj, const CircleDef& def) : Collider(obj)
 {
 	_bounciness = std::clamp(def.bounciness, 0.0f, 10000.0f);
 	_bouncinessThreshold = std::clamp(def.bouncinessThreshold, 0.0f, 10000.0f);

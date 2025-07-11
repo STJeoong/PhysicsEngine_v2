@@ -59,13 +59,10 @@ void World::remove(Collider* collider)
 		(*it).first = (*it).second = nullptr;
 	}
 }
-void World::move(Collider* collider, const AABB& sweepAABB, const Vec2& displacement)
+void World::move(Collider* collider)
 {
-	if (!_bvh.move(collider->node(), sweepAABB, displacement))
-		return;
-	auto it = std::find(_queryNodes.begin(), _queryNodes.end(), collider->node());
-	if (it == _queryNodes.end())
-		_queryNodes.push_back(collider->node());
+	_bvh.move(collider);
+	_queryNodes.push_back(collider->node());
 }
 void World::update(float dt, int vIter, int pIter)
 {
@@ -73,7 +70,7 @@ void World::update(float dt, int vIter, int pIter)
 	
 	this->updateCollisions();
 
-	/*this->integrateVelocity(dt);
+	this->integrateVelocity(dt);
 	for (auto& c : _collisions)
 		if (!c.isInvalid())
 			c.init();
@@ -81,7 +78,7 @@ void World::update(float dt, int vIter, int pIter)
 		for (auto& c : _collisions)
 			if (!c.isInvalid())
 				c.solveVelocityConstraint();
-	this->integratePosition(dt);*/
+	this->integratePosition(dt);
 	for (int i = 0; i < pIter; ++i)
 		for (auto& c : _collisions)
 			if (!c.isInvalid())
@@ -104,8 +101,6 @@ void World::updateCollisions()
 	_queryNodes.clear();
 
 	// prune old collisions
-	if (cnt > 200 && !_collisions.empty())
-		int a = 1;
 	std::erase_if(_collisions, [](auto& c) { c.update(); return c.isInvalid(); });
 
 	// import new collisions

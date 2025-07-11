@@ -35,6 +35,7 @@ void demo0()
         BodyDef def = {};
         def.type = BodyType::DYNAMIC;
         obj = world->instantiate<Object>(def, Vec2{ 405.0f, 300.0f }, 0.0f);
+        obj->addComponent<ContactDebug>();
     }
     {
         BoxDef def = {};
@@ -52,6 +53,7 @@ void demo0()
         BodyDef def = {};
         def.type = BodyType::DYNAMIC;
         obj2 = world->instantiate<Object>(def, Vec2{ 400.0f, 280.0f }, 1.0f);
+        obj2->addComponent<ContactDebug>();
     }
     {
         BoxDef def = {};
@@ -68,7 +70,8 @@ void demo0()
     {
         BodyDef def = {};
         def.type = BodyType::DYNAMIC;
-        obj3 = world->instantiate<Object>(def, Vec2{ 415.0f, 323.5f }, 0.0f);
+        obj3 = world->instantiate<Object>(def, Vec2{ 415.0f, 325.0f }, 0.0f);
+        obj3->addComponent<ContactDebug>();
     }
     {
         CircleDef def = {};

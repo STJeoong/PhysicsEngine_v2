@@ -3,11 +3,11 @@
 #include <concepts>
 #include "Vec2.h"
 #include "TJPBodyStructs.h"
+#include "World.h"
+#include "Collider.h"
 
 
-class World;
 class Component;
-class Collider;
 class Collision;
 class Object
 {
@@ -22,7 +22,7 @@ public:
 	template<typename T> requires std::derived_from<T, Component>
 	T* getComponent();
 	void remove(Component* component);
-	template<typename T, typename... Args> requires std::derived_from<T, Collider> && std::constructible_from<T, Object*, World*, Args...>
+	template<typename T, typename... Args> requires std::derived_from<T, Collider> && std::constructible_from<T, Object*, Args...>
 	T* addCollider(Args&&... args);
 	void remove(Collider* collider);
 	BodyType type() const { return _type; }
@@ -83,10 +83,14 @@ inline T* Object::getComponent()
 			return ret;
 	return nullptr;
 }
-template<typename T, typename ...Args> requires std::derived_from<T, Collider> && std::constructible_from<T, Object*, World*, Args...>
+template<typename T, typename ...Args> requires std::derived_from<T, Collider> && std::constructible_from<T, Object*, Args...>
 inline T* Object::addCollider(Args&& ...args)
 {
-	T* ret = new T(this, &_world, std::forward<Args>(args)...);
+	T* ret = new T(this, std::forward<Args>(args)...);
+	Collider* collider = ret;
+
+	collider->update();
+	_world.add(ret);
 	_colliders.push_back(ret);
 	this->resetMassData();
 	return ret;

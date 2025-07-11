@@ -80,14 +80,10 @@ void Object::update(float dt)
 	if (_oldPos == _pos && std::abs(_oldRot - _rot) <= EPSILON)
 		return;
 
-	Vec2 displacement = _pos - _oldPos;
 	for (Collider* collider : _colliders)
 	{
-		const AABB& oldAABB = collider->aabb();
 		collider->update();
-		const AABB& newAABB = collider->aabb();
-		AABB combined = oldAABB + newAABB;
-		_world.move(collider, combined, displacement);
+		_world.move(collider);
 	}
 
 	_oldPos = _pos;

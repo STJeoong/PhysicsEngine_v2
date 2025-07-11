@@ -65,6 +65,8 @@ void Collision::update()
 		((_colliderA->isTrigger() || _colliderB->isTrigger()) && (objA.type() == BodyType::STATIC && objB.type() == BodyType::STATIC)) ||
 		!this->narrowPhase())
 	{
+		if (_colliderA->isCircle() || _colliderB->isCircle())
+			int a = 1;
 		this->invalidate();
 		return;
 	}
@@ -176,6 +178,7 @@ void Collision::epa(FastVector<Vec2>& points)
 	for (int i = 0; i < 20; ++i) // max iteration : 20
 	{
 		auto [d, iA, iB] = pq.top();
+		pq.pop();
 		Vec2 AB = points[iB] - points[iA];
 		Vec2 AO = points[iA] * -1;
 		supportVec = Vec2::cross(Vec2::cross(AO, AB), AB);

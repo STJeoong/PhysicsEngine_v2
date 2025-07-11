@@ -5,7 +5,7 @@
 class BoxCollider : public Collider
 {
 public:
-	BoxCollider(Object* obj, World* world, const BoxDef& def);
+	BoxCollider(Object* obj, const BoxDef& def);
 	// Collider을(를) 통해 상속됨
 	virtual Vec2 supportPoint(const Vec2& v) const override;
 	virtual bool isPerpendicularToEdge(const Vec2& v) const override;

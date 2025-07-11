@@ -21,7 +21,7 @@ public:
 private:
 	void add(Collider* collider);
 	void remove(Collider* collider);
-	void move(Collider* collider, const AABB& sweepAABB, const Vec2& displacement);
+	void move(Collider* collider);
 	void updateCollisions();
 	void integrateVelocity(float dt);
 	void integratePosition(float dt);

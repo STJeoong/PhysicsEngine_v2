@@ -95,8 +95,7 @@ void Contact::solvePositionConstraint()
 	float invMB = objB.invM();
 	float rnA = Vec2::cross(_rA, _normal);
 	float rnB = Vec2::cross(_rB, _normal);
-	//float bias = std::clamp(BAUMGARTE * (_depth - SLOP), 0.0f, MAX_LINEAR_CORRECTION);
-	float bias = std::max(BAUMGARTE * (_depth - SLOP), 0.0f);
+	float bias = std::clamp(BAUMGARTE * (_depth - SLOP), 0.0f, MAX_LINEAR_CORRECTION);
 	float effMass = invMA + invMB + invIA * rnA * rnA + invIB * rnB * rnB;
 	effMass = effMass > 0.0f ? 1.0f / effMass : 0.0f;
 	float nLambda = bias * effMass;

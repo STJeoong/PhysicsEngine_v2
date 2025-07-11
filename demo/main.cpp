@@ -34,7 +34,7 @@ int main()
 
     sf::View originalView = window.getDefaultView();
     sf::View zoomedView = window.getDefaultView();
-    zoomedView.zoom(1.0f / 6.0f);
+    zoomedView.zoom(1.0f / 10.0f);
 
     auto last = std::chrono::high_resolution_clock::now();
     while (window.isOpen())
@@ -62,10 +62,11 @@ int main()
         if (dt.count() < 20ll) continue;
         window.clear(sf::Color::Black);
         if (world != nullptr)
-            world->update(0.02f, 8, 1);
+            world->update(0.02f, 8, 3);
         window.setView(zoomedView);
         window.display();
         last += std::chrono::milliseconds(20);
+        last = now;
     }
 	return 0;
 }

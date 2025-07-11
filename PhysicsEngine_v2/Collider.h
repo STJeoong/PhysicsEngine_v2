@@ -10,7 +10,7 @@ class Collider
 	friend class World;
 	friend class Collision;
 public:
-	Collider(Object* obj, World* world);
+	Collider(Object* obj);
 	virtual ~Collider() = default;
 	virtual Vec2 supportPoint(const Vec2& v) const = 0;
 	virtual bool isPerpendicularToEdge(const Vec2& v) const = 0;

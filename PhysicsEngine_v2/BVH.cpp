@@ -9,11 +9,7 @@ BVH::BVH() : _pool([](BVHNode* node) { node->_height = 0; node->_moved = false; 
 BVHNode* BVH::insert(Collider* collider)
 {
     BVHNode* node = _pool.get();
-    // fatten aabb
-    Vec2 r{ BVH::FATTEN_AABB, BVH::FATTEN_AABB };
     node->_aabb = collider->aabb();
-    node->_aabb += r;
-    node->_aabb -= r;
     node->_collider = collider;
     node->_moved = true;
     this->insertLeaf(node);
@@ -24,29 +20,14 @@ void BVH::remove(BVHNode* node)
     this->removeLeaf(node);
     _pool.release(node);
 }
-bool BVH::move(BVHNode* node, const AABB& sweepAABB, const Vec2& displacement)
+void BVH::move(Collider* collider)
 {
-    Vec2 r{ BVH::FATTEN_AABB, BVH::FATTEN_AABB };
-    AABB fatAABB = sweepAABB;
-    fatAABB += r;
-    fatAABB -= r;
+    BVHNode* node = collider->node();
 
-    Vec2 predictMovement = displacement * BVH::PREDICT_MULTIPLIER;
-    fatAABB += predictMovement;
-
-    const AABB& treeAABB = node->_aabb;
-    if (treeAABB.contains(sweepAABB))
-    {
-        AABB hugeAABB = fatAABB;
-        hugeAABB += r * 4.0f;
-        hugeAABB -= r * 4.0f;
-        if (hugeAABB.contains(treeAABB)) return false;
-    }
     this->removeLeaf(node);
-    node->_aabb = fatAABB;
+    node->_aabb = collider->aabb();
     this->insertLeaf(node);
     node->_moved = true;
-    return true;
 }
 void BVH::makeCandidates(const std::vector<BVHNode*>& queryNodes, FastVector<std::pair<BVHNode*, BVHNode*>>& candidates)
 {
@@ -294,6 +275,3 @@ float BVH::cost(BVHNode* node, const AABB& aabb) const
     return cost;
 }
 #pragma endregion
-
-const float BVH::FATTEN_AABB = 0.1f;
-const float BVH::PREDICT_MULTIPLIER = 4.0f;

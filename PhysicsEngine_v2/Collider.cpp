@@ -4,10 +4,7 @@
 #include "TJPMath.h"
 #include "World.h"
 
-Collider::Collider(Object* obj, World* world) : _attachedObj(*obj)
-{
-    world->add(this);
-}
+Collider::Collider(Object* obj) : _attachedObj(*obj) {}
 Vec2 Collider::toLocal(const Vec2& p) const
 {
     Vec2 v = p - _attachedObj.pos();

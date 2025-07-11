@@ -5,6 +5,10 @@ class Contact
 {
 	friend class Collision;
 public:
+	Collider* colliderA() const { return _colliderA; }
+	Collider* colliderB() const { return _colliderB; }
+	Vec2 localPA() const { return _localPA; }
+	Vec2 localPB() const { return _localPB; }
 private:
 	void warmStart();
 	void computeInitialValues(float bounciness, float threshold);

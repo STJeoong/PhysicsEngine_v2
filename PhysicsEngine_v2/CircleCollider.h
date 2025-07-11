@@ -4,7 +4,7 @@
 class CircleCollider : public Collider
 {
 public:
-	CircleCollider(Object* obj, World* world, const CircleDef& def);
+	CircleCollider(Object* obj, const CircleDef& def);
 	// Collider을(를) 통해 상속됨
 	virtual Vec2 supportPoint(const Vec2& v) const override;
 	virtual bool isPerpendicularToEdge(const Vec2& v) const override;

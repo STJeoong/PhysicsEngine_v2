@@ -5,7 +5,7 @@
 
 
 #pragma region public
-BoxCollider::BoxCollider(Object* obj, World* world, const BoxDef& def) : Collider(obj, world)
+BoxCollider::BoxCollider(Object* obj, const BoxDef& def) : Collider(obj)
 {
 	_bounciness = std::clamp(def.bounciness, 0.0f, 10000.0f);
 	_bouncinessThreshold = std::clamp(def.bouncinessThreshold, 0.0f, 10000.0f);
