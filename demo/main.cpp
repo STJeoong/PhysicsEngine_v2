@@ -34,7 +34,7 @@ int main()
 
     sf::View originalView = window.getDefaultView();
     sf::View zoomedView = window.getDefaultView();
-    zoomedView.zoom(1.0f / 3.0f);
+    zoomedView.zoom(1.0f / 1.0f);
 
     demo1();
     auto last = std::chrono::high_resolution_clock::now();
