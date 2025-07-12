@@ -113,6 +113,23 @@ void demo1()
         c.a = 130;
         r->fillColor(c);
     }
+    Object* obj5 = nullptr;
+    {
+        BodyDef def = {};
+        def.type = BodyType::DYNAMIC;
+        obj5 = world->instantiate<Object>(def, Vec2{ 425.0f, 305.5f }, 0.0f);
+        obj5->linearV({ -2.0f,0.0f });
+    }
+    {
+        CircleDef def = {};
+        def.radius = 1.0f;
+        def.bouncinessThreshold = 0.4f;
+        obj5->addCollider<CircleCollider>(def);
+        Renderer* r = obj5->addComponent<Renderer>(new sf::CircleShape(1.0f), Vec2(def.radius, def.radius));
+        sf::Color c = sf::Color::Red;
+        c.a = 130;
+        r->fillColor(c);
+    }
 }
 
 //void demo1()
@@ -228,13 +245,13 @@ void demo2()
     //g3->moveTo({ 400.0f, 335.0f });
 
     //Point2D startPoint = { 402.0f, 290.5f };
-    Vec2 startPoint = { 372.0f, 300.5f };
+    Vec2 startPoint = { 372.0f, 324.0f };
     Vec2 dx = { 2.15f, 0.0f };
     Vec2 dy = { 0.0f, 2.25f };
-    for (int i = 0; i < 45; ++i)
+    for (int i = 0; i < 20; ++i)
     {
         Vec2 from = startPoint + Vec2(1.0f, 0.0f) * (float)i;
-        for (int j = 0; j < 45 - i; ++j)
+        for (int j = 0; j < 20 - i; ++j)
         {
             BodyDef bodyDef{};
             BoxDef def;
@@ -271,9 +288,24 @@ void demo3()
     g3->addCollider<BoxCollider>(def3);
     g4->addCollider<BoxCollider>(def4);
     g5->addCollider<BoxCollider>(def5);
-    g3->addComponent<Renderer>(new sf::RectangleShape({ def3.halfSize.x * 2, def3.halfSize.y * 2 }), def3.halfSize);
-    g4->addComponent<Renderer>(new sf::RectangleShape({ def4.halfSize.x * 2, def4.halfSize.y * 2 }), def4.halfSize);
-    g5->addComponent<Renderer>(new sf::RectangleShape({ def5.halfSize.x * 2, def5.halfSize.y * 2 }), def5.halfSize);
+    {
+        auto r = g3->addComponent<Renderer>(new sf::RectangleShape({ def3.halfSize.x * 2, def3.halfSize.y * 2 }), def3.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
+    }
+    {
+        auto r = g4->addComponent<Renderer>(new sf::RectangleShape({ def4.halfSize.x * 2, def4.halfSize.y * 2 }), def4.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
+    }
+    {
+        auto r = g5->addComponent<Renderer>(new sf::RectangleShape({ def5.halfSize.x * 2, def5.halfSize.y * 2 }), def5.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
+    }
 
     Vec2 startPoint = { 372.0f, 320.5f };
     Vec2 dx = { 2.15f, 0.0f };
@@ -310,7 +342,12 @@ void demo4()
     def3.bouncinessThreshold = 50000.0f;
     Object* g3 = world->instantiate<Object>(bodyDef, Vec2(400.0f, 330.0f), 0.0f); // floor
     BoxCollider* c3 = g3->addCollider<BoxCollider>(def3);
-    g3->addComponent<Renderer>(new sf::RectangleShape({ def3.halfSize.x * 2, def3.halfSize.y * 2 }), def3.halfSize);
+    {
+        auto r = g3->addComponent<Renderer>(new sf::RectangleShape({ def3.halfSize.x * 2, def3.halfSize.y * 2 }), def3.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
+    }
 
     Vec2 dx = { 3.0f, 0.0f };
     Vec2 from = { 390.0f, 300.0f };
@@ -322,10 +359,185 @@ void demo4()
         def.bounciness = 0.1f * i;
         Object* obj = world->instantiate<Object>(bodyDef, from + dx * (float)i, 0.0f);
         obj->addCollider<CircleCollider>(def);
-        obj->addComponent<ContactDebug>();
         Renderer* renderer = obj->addComponent<Renderer>(new sf::CircleShape({ def.radius }), Vec2(def.radius, def.radius));
         sf::Color color = sf::Color::Red;
         color.a = 130;
         renderer->fillColor(color);
+    }
+}
+// large island
+void demo5()
+{
+    delete world;
+    world = new World();
+    world->gravity({ 0.0f, 10.0f });
+
+    {
+        BodyDef bodyDef{};
+        BoxDef boxDef{};
+
+        bodyDef.type = BodyType::STATIC;
+        boxDef.halfSize = { 250.0f, 10.0f };
+        boxDef.bouncinessThreshold = 50.0f;
+        Object* g3 = world->instantiate<Object>(bodyDef, Vec2{ 400.0f, 395.0f }, 0.0f); // floor
+        BoxCollider* c3 = g3->addCollider<BoxCollider>(boxDef);
+        auto r = g3->addComponent<Renderer>(new sf::RectangleShape({ boxDef.halfSize.x * 2, boxDef.halfSize.y * 2 }), boxDef.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
+    }
+    //g3->moveTo({ 400.0f, 305.0f });
+    //g3->moveTo({ 400.0f, 335.0f });
+
+    //Point2D startPoint = { 402.0f, 290.5f };
+    Vec2 startPoint = { 315.0f, 384.0f };
+    Vec2 dx = { 2.1f, 0.0f };
+    Vec2 dy = { 0.0f, 2.0f };
+    for (int i = 0; i < 100; ++i)
+    {
+        Vec2 from = startPoint + Vec2(1.0f, 0.0f) * (float)i;
+        for (int j = 0; j < 100 - i; ++j)
+        {
+            BodyDef bodyDef{};
+            BoxDef def;
+
+            bodyDef.type = BodyType::DYNAMIC;
+            def.halfSize = { 1.0f,1.0f };
+            Object* obj = world->instantiate<Object>(bodyDef, from + dx * (float)j - dy * (float)i, 0.0f);
+            obj->addCollider <BoxCollider>(def);
+            Renderer* renderer = obj->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+            sf::Color color = sf::Color::Red;
+            color.a = 130;
+            renderer->fillColor(color);
+        }
+    }
+}
+// multi island
+void demo6()
+{
+    delete world;
+    world = new World();
+    world->gravity({ 0.0f, 10.0f });
+
+    {
+        BodyDef bodyDef{};
+        BoxDef boxDef{};
+
+        bodyDef.type = BodyType::STATIC;
+        boxDef.halfSize = { 250.0f, 5.0f };
+        boxDef.bouncinessThreshold = 50.0f;
+        Object* g3 = world->instantiate<Object>(bodyDef, Vec2{ 400.0f, 380.0f }, 0.0f); // floor
+        BoxCollider* c3 = g3->addCollider<BoxCollider>(boxDef);
+        auto r = g3->addComponent<Renderer>(new sf::RectangleShape({ boxDef.halfSize.x * 2, boxDef.halfSize.y * 2 }), boxDef.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
+    }
+    //g3->moveTo({ 400.0f, 305.0f });
+    //g3->moveTo({ 400.0f, 335.0f });
+
+    //Point2D startPoint = { 402.0f, 290.5f };
+    Vec2 dx = { 2.005f, 0.0f };
+    Vec2 dy = { 0.0f, 2.005f };
+    for (int k = 0; k < 7; ++k)
+    {
+        Vec2 startPoint = Vec2(270.0f, 370.0f) + Vec2(45.0f,0.0f) * k;
+        for (int i = 0; i < 20; ++i)
+        {
+            Vec2 from = startPoint + Vec2(1.0f, 0.0f) * (float)i;
+            for (int j = 0; j < 20 - i; ++j)
+            {
+                BodyDef bodyDef{};
+                BoxDef def;
+
+                bodyDef.type = BodyType::DYNAMIC;
+                def.halfSize = { 1.0f,1.0f };
+                Object* obj = world->instantiate<Object>(bodyDef, from + dx * (float)j - dy * (float)i, 0.0f);
+                obj->addCollider <BoxCollider>(def);
+                Renderer* renderer = obj->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+                sf::Color color = sf::Color::Red;
+                color.a = 130;
+                renderer->fillColor(color);
+            }
+        }
+    }
+
+
+
+    {
+        BodyDef bodyDef{};
+        BoxDef boxDef{};
+
+        bodyDef.type = BodyType::STATIC;
+        boxDef.halfSize = { 250.0f, 5.0f };
+        boxDef.bouncinessThreshold = 50.0f;
+        Object* g3 = world->instantiate<Object>(bodyDef, Vec2{ 400.0f, 325.0f }, 0.0f); // floor
+        BoxCollider* c3 = g3->addCollider<BoxCollider>(boxDef);
+        auto r = g3->addComponent<Renderer>(new sf::RectangleShape({ boxDef.halfSize.x * 2, boxDef.halfSize.y * 2 }), boxDef.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
+    }
+
+    for (int k = 0; k < 7; ++k)
+    {
+        Vec2 startPoint = Vec2(270.0f, 315.0f) + Vec2(45.0f, 0.0f) * k;
+        for (int i = 0; i < 20; ++i)
+        {
+            Vec2 from = startPoint + Vec2(1.0f, 0.0f) * (float)i;
+            for (int j = 0; j < 20 - i; ++j)
+            {
+                BodyDef bodyDef{};
+                BoxDef def;
+
+                bodyDef.type = BodyType::DYNAMIC;
+                def.halfSize = { 1.0f,1.0f };
+                Object* obj = world->instantiate<Object>(bodyDef, from + dx * (float)j - dy * (float)i, 0.0f);
+                obj->addCollider <BoxCollider>(def);
+                Renderer* renderer = obj->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+                sf::Color color = sf::Color::Red;
+                color.a = 130;
+                renderer->fillColor(color);
+            }
+        }
+    }
+
+
+    {
+        BodyDef bodyDef{};
+        BoxDef boxDef{};
+
+        bodyDef.type = BodyType::STATIC;
+        boxDef.halfSize = { 250.0f, 5.0f };
+        boxDef.bouncinessThreshold = 50.0f;
+        Object* g3 = world->instantiate<Object>(bodyDef, Vec2{ 400.0f, 270.0f }, 0.0f); // floor
+        BoxCollider* c3 = g3->addCollider<BoxCollider>(boxDef);
+        auto r = g3->addComponent<Renderer>(new sf::RectangleShape({ boxDef.halfSize.x * 2, boxDef.halfSize.y * 2 }), boxDef.halfSize);
+        sf::Color c = sf::Color::Blue;
+        c.a = 130;
+        r->fillColor(c);
+    }
+
+    for (int k = 0; k < 7; ++k)
+    {
+        Vec2 startPoint = Vec2(270.0f, 260.0f) + Vec2(45.0f, 0.0f) * k;
+        for (int i = 0; i < 20; ++i)
+        {
+            Vec2 from = startPoint + Vec2(1.0f, 0.0f) * (float)i;
+            for (int j = 0; j < 20 - i; ++j)
+            {
+                BodyDef bodyDef{};
+                BoxDef def;
+
+                bodyDef.type = BodyType::DYNAMIC;
+                def.halfSize = { 1.0f,1.0f };
+                Object* obj = world->instantiate<Object>(bodyDef, from + dx * (float)j - dy * (float)i, 0.0f);
+                obj->addCollider <BoxCollider>(def);
+                Renderer* renderer = obj->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+                sf::Color color = sf::Color::Red;
+                color.a = 130;
+                renderer->fillColor(color);
+            }
+        }
     }
 }

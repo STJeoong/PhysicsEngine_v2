@@ -159,6 +159,8 @@
     <ClCompile Include="Collision.cpp" />
     <ClCompile Include="Component.cpp" />
     <ClCompile Include="Contact.cpp" />
+    <ClCompile Include="Island.cpp" />
+    <ClCompile Include="IslandMgr.cpp" />
     <ClCompile Include="LayerFilter.cpp" />
     <ClCompile Include="Line.cpp" />
     <ClCompile Include="Mat22.cpp" />
@@ -187,6 +189,8 @@
     <ClInclude Include="FastQueue.h" />
     <ClInclude Include="FastStack.h" />
     <ClInclude Include="FastVector.h" />
+    <ClInclude Include="Island.h" />
+    <ClInclude Include="IslandMgr.h" />
     <ClInclude Include="LayerFilter.h" />
     <ClInclude Include="Line.h" />
     <ClInclude Include="Mat22.h" />
