@@ -64,7 +64,12 @@ int main()
         if (dt.count() < 20ll) continue;
         window.clear(sf::Color::Black);
         if (world != nullptr)
+        {
+            auto s = std::chrono::high_resolution_clock::now();
             world->update(0.02f, 8, 2);
+            auto e = std::chrono::high_resolution_clock::now();
+            std::cout << std::format("{}\n", std::chrono::duration_cast<std::chrono::milliseconds>(e - s));
+        }
         window.setView(zoomedView);
         window.display();
         last += std::chrono::milliseconds(20);
