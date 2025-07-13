@@ -1,24 +1,31 @@
 #pragma once
 #include "TJPMath.h"
-#include "FastMinHeap.h"
-#include "FastVector.h"
 #include "Contact.h"
 
+template<typename T>
+class FastVector;
 class Collider;
+enum class CollisionEvtType
+{
+	ENTER,
+	STAY,
+	EXIT,
+	NONE
+};
 class Collision
 {
 	friend class World;
 public:
+	Collision() = default;
 	Collision(Collider* colliderA, Collider* colliderB);
-	bool isInvalid() const;
+	bool isInvalid() const { return _colliderA == nullptr || _colliderB == nullptr; }
 	const Contact* contacts() const { return _contacts; }
 	int contactSize() const { return _size; }
 private:
-	void init();
-	void update();
+	void callEvent();
+	void preSolve();
 	void solveVelocityConstraint();
 	void solvePositionConstraint();
-	void invalidate();
 	bool narrowPhase();
 	bool gjk(FastVector<Vec2>& points);
 	void epa(FastVector<Vec2>& points);
@@ -28,6 +35,7 @@ private:
 	void circleEdge(const Vec2& normal);
 	void circlePoint(const Vec2& normal);
 	void polygonPolygon(const Vec2& normal, bool isEdgeA);
+	void invalidate();
 	void fill(FastVector<Vec2>& points);
 	//bool sat(); // sat는 deep penetration에 대한 normal에 대응하지 못함(어떻게 하려면 할 수도?)
 
@@ -39,4 +47,5 @@ private:
 	float _bouncinessThreshold = 0.0f;
 	float _friction = 0.0f;
 	bool _isTrigger = false;
+	CollisionEvtType _evt = CollisionEvtType::NONE;
 };

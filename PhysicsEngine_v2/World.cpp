@@ -4,10 +4,20 @@
 #include "Collider.h"
 
 #pragma region public
+World::World(int threadCount) : _threadCnt(threadCount)
+{
+	for (int i = 0; i < threadCount; ++i)
+		_workers.push_back(std::thread([this]() { this->tMain(); }));
+}
 World::~World()
 {
 	for (Object* obj : _objs)
 		delete obj;
+
+	_running = false;
+	_qCV.notify_all();
+	for (auto& t : _workers)
+		t.join();
 }
 void World::remove(Object* obj)
 {
@@ -19,50 +29,8 @@ void World::remove(Object* obj)
 		this->remove(collider);
 	delete obj;
 	(*it) = nullptr;
-}
-void World::add(Collider* collider)
-{
-	BVHNode* node = _bvh.insert(collider);
-	collider->_node = node;
-	_queryNodes.push_back(node);
-}
-void World::remove(Collider* collider)
-{
-	auto it = std::find(_queryNodes.begin(), _queryNodes.end(), collider->_node);
-	if (it != _queryNodes.end())
-		_queryNodes.erase(it);
-	_bvh.remove(collider->_node);
-	collider->_node = nullptr;
-
-	// invoke exit event
-	for (auto it = _collisions.begin(); it != _collisions.end();)
-	{
-		it = std::find_if(it, _collisions.end(),
-			[collider](auto& p) { return p._colliderA == collider || p._colliderB == collider; });
-		if (it == _collisions.end())
-			break;
-		it->invalidate();
-		++it;
-	}
-
-
-	// delete related pairs from newPairs
-	if (_newPairs.empty())
-		return;
-	for (auto it = _newPairs.begin(); it != _newPairs.end(); ++it)
-	{
-		it = std::find_if(it, _newPairs.end(),
-			[collider](auto& p)
-			{ return (p.first != nullptr && p.second != nullptr) && (p.first->collider() == collider || p.second->collider() == collider); });
-		if (it == _newPairs.end())
-			break;
-		(*it).first = (*it).second = nullptr;
-	}
-}
-void World::move(Collider* collider)
-{
-	_bvh.move(collider);
-	_queryNodes.push_back(collider->node());
+	
+	// TODO : remove body from island (or remove island)
 }
 void World::update(float dt, int vIter, int pIter)
 {
@@ -73,7 +41,7 @@ void World::update(float dt, int vIter, int pIter)
 	this->integrateVelocity(dt);
 	for (auto& c : _collisions)
 		if (!c.isInvalid())
-			c.init();
+			c.preSolve();
 	for (int i = 0; i < vIter; ++i)
 		for (auto& c : _collisions)
 			if (!c.isInvalid())
@@ -93,26 +61,26 @@ void World::update(float dt, int vIter, int pIter)
 #pragma region private
 void World::updateCollisions()
 {
-	static int cnt = 0;
-	++cnt;
-
 	_newPairs.clear();
 	_bvh.makeCandidates(_queryNodes, _newPairs);
 	_queryNodes.clear();
 
-	// prune old collisions
-	std::erase_if(_collisions, [](auto& c) { c.update(); return c.isInvalid(); });
-
-	// import new collisions
 	for (auto& p : _newPairs)
-	{
-		if (p.first == nullptr || p.second == nullptr)
-			continue;
-		Collision c(p.first->collider(), p.second->collider());
-		if (c.isInvalid())
-			continue;
-		_collisions.push_back(c);
-	}
+		_collisions.push_back({p.first->collider(), p.second->collider()});
+
+	for (int i = 0; i < _threadCnt; ++i)
+		_q.push(i);
+	_cnt = _threadCnt;
+	_qCV.notify_all();
+	std::unique_lock<std::mutex> lock(_cntMtx);
+	_cntCV.wait(lock, [this]() { return _cnt == 0; });
+
+	std::erase_if(_collisions, [this](auto& c)
+		{
+			if (!c.isInvalid())
+				c.callEvent();
+			return c.isInvalid();
+		});
 }
 void World::integrateVelocity(float dt)
 {
@@ -133,6 +101,82 @@ void World::integratePosition(float dt)
 	{
 		obj->_pos += obj->_linearV * dt;
 		obj->_rot += obj->_angularV * dt;
+	}
+}
+void World::add(Collider* collider)
+{
+	BVHNode* node = _bvh.insert(collider);
+	collider->_node = node;
+	_queryNodes.push_back(node);
+}
+void World::remove(Collider* collider)
+{
+	auto it = std::find(_queryNodes.begin(), _queryNodes.end(), collider->_node);
+	if (it != _queryNodes.end())
+		_queryNodes.erase(it);
+	_bvh.remove(collider->_node);
+	collider->_node = nullptr;
+
+	// invoke exit event
+	for (auto it = _collisions.begin(); it != _collisions.end();)
+	{
+		it = std::find_if(it, _collisions.end(),
+			[collider](auto& c) { return c._colliderA == collider || c._colliderB == collider; });
+		if (it == _collisions.end())
+			break;
+		it->invalidate();
+		// TODO : remove collision from island
+		++it;
+	}
+}
+void World::move(Collider* collider)
+{
+	_bvh.move(collider);
+	_queryNodes.push_back(collider->node());
+}
+void World::tMain()
+{
+	int mod;
+
+	while (_running)
+	{
+		{
+			std::unique_lock<std::mutex> lock(_qMtx);
+			_qCV.wait(lock, [this]() { return !_q.empty() || !_running; });
+			if (!_running)
+				return;
+			mod = _q.front();
+			_q.pop();
+		}
+
+		for (int i = mod; i < _collisions.size(); i += _threadCnt)
+			if (!_collisions[i].isInvalid())
+			{
+				if (_collisions[i].narrowPhase())
+				{
+					switch (_collisions[i]._evt)
+					{
+					case CollisionEvtType::ENTER: _collisions[i]._evt = CollisionEvtType::STAY; break;
+					case CollisionEvtType::NONE: _collisions[i]._evt = CollisionEvtType::ENTER; break;
+					}
+				}
+				else
+				{
+					switch (_collisions[i]._evt)
+					{
+					case CollisionEvtType::ENTER:
+					case CollisionEvtType::STAY: _collisions[i]._evt = CollisionEvtType::EXIT; break;
+					case CollisionEvtType::NONE: _collisions[i]._colliderA = _collisions[i]._colliderB = nullptr; break;
+					}
+				}
+			}
+
+		{
+			std::lock_guard<std::mutex> lock(_cntMtx);
+			--_cnt;
+			if (_cnt == 0)
+				_cntCV.notify_one();
+		}
 	}
 }
 #pragma endregion

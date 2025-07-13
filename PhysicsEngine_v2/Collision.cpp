@@ -4,44 +4,62 @@
 #include "Object.h"
 #include "LayerFilter.h"
 #include "AABB.h"
+#include "FastMinHeap.h"
+#include "FastVector.h"
 
 #pragma region public
 Collision::Collision(Collider* colliderA, Collider* colliderB) : _colliderA(colliderA), _colliderB(colliderB)
 {
+	_isTrigger = _colliderA->isTrigger() || _colliderB->isTrigger();
 	for (int i = 0; i < 2; ++i)
 	{
 		_contacts[i]._colliderA = _colliderA;
 		_contacts[i]._colliderB = _colliderB;
 	}
-	if (!this->narrowPhase())
-	{
-		_colliderA = _colliderB = nullptr;
-		return;
-	}
-
-	Object& objA = _colliderA->attachedObj();
-	Object& objB = _colliderB->attachedObj();
-	if (_colliderA->isTrigger() || _colliderB->isTrigger())
-	{
-		_isTrigger = true;
-		objA.onTriggerEnter(_colliderA, _colliderB);
-		objB.onTriggerEnter(_colliderB, _colliderA);
-	}
-	else
-	{
-		objA.onCollisionEnter(this, _colliderA, _colliderB);
-		objB.onCollisionEnter(this, _colliderB, _colliderA);
-	}
-	_colliderA->_overlapped.push_back(_colliderB);
-	_colliderB->_overlapped.push_back(_colliderA);
 }
-bool Collision::isInvalid() const { return _colliderA == nullptr || _colliderB == nullptr; }
 #pragma endregion
 
 
 
 #pragma region private
-void Collision::init()
+void Collision::callEvent()
+{
+	Object& objA = _colliderA->attachedObj();
+	Object& objB = _colliderB->attachedObj();
+
+	switch (_evt)
+	{
+	case CollisionEvtType::ENTER:
+		_colliderA->_overlapped.push_back(_colliderB);
+		_colliderB->_overlapped.push_back(_colliderA);
+		if (_isTrigger)
+		{
+			objA.onTriggerEnter(_colliderA, _colliderB);
+			objB.onTriggerEnter(_colliderB, _colliderA);
+		}
+		else
+		{
+			objA.onCollisionEnter(this, _colliderA, _colliderB);
+			objB.onCollisionEnter(this, _colliderB, _colliderA);
+		}
+		break;
+	case CollisionEvtType::STAY:
+		if (_isTrigger)
+		{
+			objA.onTriggerStay(_colliderA, _colliderB);
+			objB.onTriggerStay(_colliderB, _colliderA);
+		}
+		else
+		{
+			objA.onCollisionStay(this, _colliderA, _colliderB);
+			objB.onCollisionStay(this, _colliderB, _colliderA);
+		}
+		break;
+	case CollisionEvtType::EXIT: this->invalidate(); break;
+	case CollisionEvtType::NONE: break;
+	}
+}
+void Collision::preSolve()
 {
 	if (_isTrigger)
 		return;
@@ -49,35 +67,6 @@ void Collision::init()
 	{
 		_contacts[i].warmStart();
 		_contacts[i].computeInitialValues(_bounciness, _bouncinessThreshold);
-	}
-}
-void Collision::update()
-{
-	if (_colliderA == nullptr || _colliderB == nullptr)
-		return;
-
-	Object& objA = _colliderA->attachedObj();
-	Object& objB = _colliderB->attachedObj();
-	const AABB& aabbA = _colliderA->aabb();
-	const AABB& aabbB = _colliderB->aabb();
-	if (!LayerFilter::detectable(_colliderA->layer(), _colliderB->layer()) || &objA == &objB || !aabbA.overlaps(aabbB) ||
-		((!_colliderA->isTrigger() && !_colliderB->isTrigger()) && (objA.type() != BodyType::DYNAMIC && objB.type() != BodyType::DYNAMIC)) ||
-		((_colliderA->isTrigger() || _colliderB->isTrigger()) && (objA.type() == BodyType::STATIC && objB.type() == BodyType::STATIC)) ||
-		!this->narrowPhase())
-	{
-		this->invalidate();
-		return;
-	}
-
-	if (_isTrigger)
-	{
-		objA.onTriggerStay(_colliderA, _colliderB);
-		objB.onTriggerStay(_colliderB, _colliderA);
-	}
-	else
-	{
-		objA.onCollisionStay(this, _colliderA, _colliderB);
-		objB.onCollisionStay(this, _colliderB, _colliderA);
 	}
 }
 void Collision::solveVelocityConstraint()
@@ -94,32 +83,24 @@ void Collision::solvePositionConstraint()
 	for (int i = 0; i < _size; ++i)
 		_contacts[i].solvePositionConstraint();
 }
-void Collision::invalidate()
-{
-	Collider* colA = _colliderA;
-	Collider* colB = _colliderB;
-	Object& objA = colA->attachedObj();
-	Object& objB = colB->attachedObj();
-
-	std::erase(colA->_overlapped, _colliderB);
-	std::erase(colB->_overlapped, _colliderA);
-	_colliderA = _colliderB = nullptr;
-	if (_isTrigger)
-	{
-		objA.onTriggerExit(colA, colB);
-		objB.onTriggerExit(colB, colA);
-	}
-	else
-	{
-		objA.onCollisionExit(this, colA, colB);
-		objB.onCollisionExit(this, colB, colA);
-	}
-}
 bool Collision::narrowPhase()
 {
-	static FastVector<Vec2> points(50);
+	thread_local FastVector<Vec2> points(50);
 	bool isCircleA = _colliderA->isCircle();
 	bool isCircleB = _colliderB->isCircle();
+	Object& objA = _colliderA->attachedObj();
+	Object& objB = _colliderB->attachedObj();
+	const AABB& aabbA = _colliderA->aabb();
+	const AABB& aabbB = _colliderB->aabb();
+
+	if (!LayerFilter::detectable(_colliderA->layer(), _colliderB->layer()))
+		return false;
+	if (&objA == &objB || !aabbA.overlaps(aabbB))
+		return false;
+	if (((!_colliderA->isTrigger() && !_colliderB->isTrigger()) && (objA.type() != BodyType::DYNAMIC && objB.type() != BodyType::DYNAMIC)))
+		return false;
+	if (((_colliderA->isTrigger() || _colliderB->isTrigger()) && (objA.type() == BodyType::STATIC && objB.type() == BodyType::STATIC)))
+		return false;
 
 	if (isCircleA && isCircleB)
 	{
@@ -129,6 +110,8 @@ bool Collision::narrowPhase()
 		float depth = Vec2::dot(dir, pA - pB);
 		if (depth < 0.0f)
 			return false;
+		if (_isTrigger)
+			return true;
 		this->generateContact(dir.normalized());
 	}
 	else
@@ -136,6 +119,8 @@ bool Collision::narrowPhase()
 		points.clear();
 		if (!this->gjk(points))
 			return false;
+		if (_isTrigger)
+			return true;
 		if (points.size() < 3)
 			this->fill(points);
 		this->epa(points);
@@ -282,7 +267,7 @@ bool Collision::gjk(FastVector<Vec2>& points)
 }
 void Collision::epa(FastVector<Vec2>& points)
 {
-	static FastMinHeap<std::tuple<float, int, int>> pq(50);
+	thread_local FastMinHeap<std::tuple<float, int, int>> pq(50);
 
 	pq.clear();
 	for (int i = 0; i < 3; ++i)
@@ -546,11 +531,34 @@ void Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 		_contacts[i] = contacts[i];
 	_size = size;
 }
+void Collision::invalidate()
+{
+	Collider* colA = _colliderA;
+	Collider* colB = _colliderB;
+	Object& objA = colA->attachedObj();
+	Object& objB = colB->attachedObj();
+
+	std::erase(colA->_overlapped, _colliderB);
+	std::erase(colB->_overlapped, _colliderA);
+	_colliderA = _colliderB = nullptr;
+
+	if (_isTrigger)
+	{
+		objA.onTriggerExit(colA, colB);
+		objB.onTriggerExit(colB, colA);
+	}
+	else
+	{
+		objA.onCollisionExit(this, colA, colB);
+		objB.onCollisionExit(this, colB, colA);
+	}
+}
 void Collision::fill(FastVector<Vec2>& points)
 {
-	static const Vec2 v[4] = { {1.0f, 0.0f}, {-1.0f,0.0f}, {0.0f, 1.0f}, {0.0f,-1.0f} };
+	static const Vec2 v[7] = { {1.0f, -1.0f}, {0.0f,-1.0f}, {-1.0f, -1.0f}, {-1.0f,0.0f},
+								{-1.0f, 1.0f}, {0.0f, 1.0f}, {1.0f, 1.0f} };
 
-	for (int i = 0; i < 4; ++i)
+	for (int i = 0; i < 7; ++i)
 	{
 		bool valid = true;
 		Vec2 p = _colliderA->supportPoint(v[i]) - _colliderB->supportPoint(v[i] * -1);

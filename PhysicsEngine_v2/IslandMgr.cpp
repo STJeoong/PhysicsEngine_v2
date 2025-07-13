@@ -12,8 +12,8 @@ IslandMgr::~IslandMgr()
 {
 	_running = false;
 	_cv.notify_all();
-	for (int i = 0; i < _workers.size(); ++i)
-		_workers[i].join();
+	for (auto& t : _workers)
+		t.join();
 }
 void IslandMgr::merge(int id1, int id2)
 {

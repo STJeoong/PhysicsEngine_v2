@@ -54,20 +54,15 @@ void BVH::makeCandidates(const std::vector<BVHNode*>& queryNodes, FastVector<std
             }
             Collider* colliderA = node->collider();
             Collider* colliderB = queryNode->collider();
-            Object& objA = colliderA->attachedObj();
-            Object& objB = colliderB->attachedObj();
             auto it = std::find(colliderA->overlapped().begin(), colliderA->overlapped().end(), colliderB);
+
             if (node->_moved && queryNode->_moved && node->_id < queryNode->_id) continue;
-            //if (node->_moved && queryNode->_moved && node < queryNode) continue;
-            if (!LayerFilter::detectable(colliderA->layer(), colliderB->layer()) || &objA == &objB || it != colliderA->overlapped().end() ||
-                ((!colliderA->isTrigger() && !colliderB->isTrigger()) && (objA.type() != BodyType::DYNAMIC && objB.type() != BodyType::DYNAMIC)) ||
-                ((colliderA->isTrigger() || colliderB->isTrigger()) && (objA.type() == BodyType::STATIC && objB.type() == BodyType::STATIC)))
-                continue;
+            if (it != colliderA->overlapped().end()) continue;
+
             if (node->_id < queryNode->_id)
                 candidates.push_back({ node, queryNode });
             else
                 candidates.push_back({ queryNode, node });
-            //candidates.push_back({ std::min(node, queryNode), std::max(node, queryNode) });
         }
     }
     for (BVHNode* queryNode : queryNodes)

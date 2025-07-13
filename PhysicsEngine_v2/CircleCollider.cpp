@@ -27,7 +27,7 @@ Vec2 CircleCollider::supportPoint(const Vec2& v) const
 	return center + normalV * _radius;
 }
 bool CircleCollider::isPerpendicularToEdge(const Vec2& v) const { return false; }
-bool CircleCollider::isCircle() const { return true; }
+constexpr bool CircleCollider::isCircle() const { return true; }
 uint8_t CircleCollider::edgeIdx(const Vec2& v) const { return 0; }
 uint8_t CircleCollider::pointIdx(const Vec2& v) const { return 0; }
 Vec2 CircleCollider::point(uint8_t idx) const { return {}; }

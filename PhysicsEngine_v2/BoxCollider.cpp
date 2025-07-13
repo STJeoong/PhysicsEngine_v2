@@ -48,7 +48,7 @@ bool BoxCollider::isPerpendicularToEdge(const Vec2& v) const
 
 	return std::abs(v1) < EPSILON || std::abs(v2) < EPSILON;
 }
-bool BoxCollider::isCircle() const { return false; }
+constexpr bool BoxCollider::isCircle() const { return false; }
 uint8_t BoxCollider::edgeIdx(const Vec2& v) const
 {
 	static Vec2 vec[4] = { {1.0f,0.0f}, {0.0f, -1.0f}, {-1.0f, 0.0f}, {0.0f, 1.0f} };

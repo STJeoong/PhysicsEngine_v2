@@ -28,7 +28,7 @@ public:
 	Vec2 toWorld(const Vec2& p) const;
 	virtual Vec2 supportPoint(const Vec2& v) const = 0;
 	virtual bool isPerpendicularToEdge(const Vec2& v) const = 0;
-	virtual bool isCircle() const = 0;
+	virtual constexpr bool isCircle() const = 0;
 	virtual uint8_t edgeIdx(const Vec2& v) const = 0;
 	virtual uint8_t pointIdx(const Vec2& v) const = 0;
 	virtual Vec2 point(uint8_t idx) const = 0;
