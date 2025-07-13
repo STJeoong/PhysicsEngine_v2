@@ -37,6 +37,8 @@ int main()
     zoomedView.zoom(1.0f / 1.0f);
 
     demo1();
+    int i = 0;
+    std::chrono::milliseconds avg(0);
     auto last = std::chrono::high_resolution_clock::now();
     while (window.isOpen())
     {
@@ -57,6 +59,7 @@ int main()
                 case sf::Keyboard::Key::Num6: demo6(); break;
                 case sf::Keyboard::Key::Escape: window.close(); break;
                 }
+                i = 0; avg = std::chrono::milliseconds(0);
             }
         }
         auto now = std::chrono::high_resolution_clock::now();
@@ -68,7 +71,14 @@ int main()
             auto s = std::chrono::high_resolution_clock::now();
             world->update(0.02f, 8, 2);
             auto e = std::chrono::high_resolution_clock::now();
-            std::cout << std::format("{}\n", std::chrono::duration_cast<std::chrono::milliseconds>(e - s));
+            avg += std::chrono::duration_cast<std::chrono::milliseconds>(e - s);
+            ++i;
+            if (i == 50)
+            {
+               std::cout << std::format("avg : {}\n", avg / 50);
+               i = 0;
+               avg = std::chrono::milliseconds(0);
+            }
         }
         window.setView(zoomedView);
         window.display();
