@@ -19,10 +19,6 @@ void Island::update(const Vec2& gravity, float dt, int vIter, int pIter)
 		for (auto& c : _collisions)
 			if (!c.isInvalid())
 				c.solvePositionConstraint();
-
-	// TODO
-	if (_split)
-		;
 }
 #pragma endregion
 

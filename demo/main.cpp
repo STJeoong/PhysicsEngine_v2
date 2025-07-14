@@ -38,6 +38,10 @@ int main()
     zoomedView.zoom(1.0f / 1.0f);
 
     LayerFilter::enable(0, 0);
+    sf::Font font("arial.ttf");
+    sf::Text text(font);
+    text.setCharacterSize(48);
+    text.setFillColor(sf::Color::White);
     demo1();
     int i = 0;
     std::chrono::milliseconds avg(0);
@@ -61,7 +65,8 @@ int main()
                 case sf::Keyboard::Key::Num6: demo6(); break;
                 case sf::Keyboard::Key::Escape: window.close(); break;
                 }
-                i = 0; avg = std::chrono::milliseconds(0);
+                i = 0;
+                avg = std::chrono::milliseconds(0);
             }
         }
         auto now = std::chrono::high_resolution_clock::now();
@@ -77,12 +82,13 @@ int main()
             ++i;
             if (i == 50)
             {
-               std::cout << std::format("avg : {}\n", avg / 50);
+               text.setString(std::format("avg : {}", avg / 50));
                i = 0;
                avg = std::chrono::milliseconds(0);
             }
         }
         window.setView(zoomedView);
+        window.draw(text);
         window.display();
         last += std::chrono::milliseconds(20);
         last = now;

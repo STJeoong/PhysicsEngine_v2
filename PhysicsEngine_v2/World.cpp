@@ -336,6 +336,8 @@ void World::simulateIsland(Island* island, const Vec2& gravity, float dt, int vI
 		if (obj->_island == island)
 		{
 			Island* newIsland = _islandPool.get();
+			if (newIsland->_id == -1)
+				newIsland->_id = ++_islandID;
 			obj->_island = newIsland;
 			newIsland->_objs.push_back(obj);
 			stk.push(obj);

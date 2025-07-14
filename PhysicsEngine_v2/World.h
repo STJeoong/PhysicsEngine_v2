@@ -21,12 +21,6 @@ class World
 {
 	friend class Object;
 	friend class Collider;
-	enum class JobType
-	{
-		NARROW_PHASE,
-		SIMULATE_ISLAND
-	};
-
 public:
 	World(int threadCount = 8);
 	~World();
@@ -58,7 +52,7 @@ private:
 	FastMaxHeap<std::tuple<int, int, Island*>> _splitIsland;
 
 
-	// for parallel narrow-phase
+	// for parallel
 	bool _running = true;
 	int _threadCnt = 0;
 	std::vector<std::thread> _workers;

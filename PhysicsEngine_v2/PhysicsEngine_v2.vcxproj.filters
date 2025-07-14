@@ -71,9 +71,6 @@
     <ClCompile Include="Contact.cpp">
       <Filter>소스 파일\Collision</Filter>
     </ClCompile>
-    <ClCompile Include="IslandMgr.cpp">
-      <Filter>소스 파일\World</Filter>
-    </ClCompile>
     <ClCompile Include="Island.cpp">
       <Filter>소스 파일\World</Filter>
     </ClCompile>
@@ -165,9 +162,6 @@
     </ClInclude>
     <ClInclude Include="TJPCollision.h">
       <Filter>소스 파일\Collision</Filter>
-    </ClInclude>
-    <ClInclude Include="IslandMgr.h">
-      <Filter>소스 파일\World</Filter>
     </ClInclude>
     <ClInclude Include="Island.h">
       <Filter>소스 파일\World</Filter>
