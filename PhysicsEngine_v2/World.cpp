@@ -4,15 +4,21 @@
 #include "Collider.h"
 
 #pragma region public
-World::World(int threadCount) : _threadCnt(threadCount)
+World::World(int threadCount) : _threadCnt(threadCount),
+_islandPool(nullptr, [](Island* i) { i->_isInvalid = i->_maySplit = i->_split = false; i->_objs.clear(); i->_collisions.clear(); })
 {
 	for (int i = 0; i < threadCount; ++i)
 		_workers.push_back(std::thread([this]() { this->tMain(); }));
+
+	_islands.push_back(_islandPool.get());
+	_islands.push_back(_islandPool.get());
 }
 World::~World()
 {
 	for (Object* obj : _objs)
 		delete obj;
+	for (Island* island : _islands)
+		_islandPool.release(island);
 
 	_running = false;
 	_qCV.notify_all();
@@ -21,36 +27,42 @@ World::~World()
 }
 void World::remove(Object* obj)
 {
-	auto it = std::find(_objs.begin(), _objs.end(), obj);
-	if (it == _objs.end())
-		throw std::runtime_error("you try to remove non-existent object");
+	{
+		auto it = std::find(_objs.begin(), _objs.end(), obj);
+		if (it == _objs.end())
+			throw std::runtime_error("you try to remove non-existent object");
+		(*it) = nullptr;
+	}
 	
+	// remove body from island (or invalidate island)
+	{
+		auto it = std::find(_islands.begin(), _islands.end(), obj->_island);
+		Island* island = (*it);
+		std::vector<Object*>& objs = island->_objs;
+		
+		if (island != _islands[1])
+		{
+			if (objs.size() == 1)
+				island->_isInvalid = true;
+			else
+				objs.erase(std::find(objs.begin(), objs.end(), obj));
+		}
+	}
+
 	for (Collider* collider : obj->_colliders)
 		this->remove(collider);
-	delete obj;
-	(*it) = nullptr;
 	
-	// TODO : remove body from island (or remove island)
+	delete obj;
 }
 void World::update(float dt, int vIter, int pIter)
 {
 	std::erase_if(_objs, [dt](auto& obj) { if (obj != nullptr && obj->active()) obj->update(dt); return obj == nullptr; });
 	
+	_dt = dt;
+	_vIter = vIter;
+	_pIter = pIter;
 	this->updateCollisions();
-
-	this->integrateVelocity(dt);
-	for (auto& c : _collisions)
-		if (!c.isInvalid())
-			c.preSolve();
-	for (int i = 0; i < vIter; ++i)
-		for (auto& c : _collisions)
-			if (!c.isInvalid())
-				c.solveVelocityConstraint();
-	this->integratePosition(dt);
-	for (int i = 0; i < pIter; ++i)
-		for (auto& c : _collisions)
-			if (!c.isInvalid())
-				c.solvePositionConstraint();
+	this->updateIslands();
 }
 #pragma endregion
 
@@ -66,42 +78,144 @@ void World::updateCollisions()
 	_queryNodes.clear();
 
 	for (auto& p : _newPairs)
-		_collisions.push_back({p.first->collider(), p.second->collider()});
+		_islands[1]->_collisions.push_back({ p.first->collider(), p.second->collider() });
 
-	for (int i = 0; i < _threadCnt; ++i)
-		_q.push(i);
-	_cnt = _threadCnt;
-	_qCV.notify_all();
-	std::unique_lock<std::mutex> lock(_cntMtx);
-	_cntCV.wait(lock, [this]() { return _cnt == 0; });
+	_cSum.resize(_islands.size(), 0);
+	for (int i = 1; i < _cSum.size(); ++i)
+		_cSum[i] = _cSum[i - 1] + (int)_islands[i]->_collisions.size();
 
-	std::erase_if(_collisions, [this](auto& c)
+	{
+		std::lock_guard<std::mutex> lock(_qMtx);
+		for (int i = 0; i < _threadCnt; ++i)
+			_q.push({ i, JobType::NARROW_PHASE });
+		_cnt = _threadCnt;
+		_qCV.notify_all();
+	}
+	{
+		std::unique_lock<std::mutex> lock(_cntMtx);
+		_cntCV.wait(lock, [this]() { return _cnt == 0; });
+	}
+
+
+	for (auto it = _islands.begin() + 2; it != _islands.end(); ++it)
+	{
+		auto& island = *it;
+		std::vector<Collision>& collisions = island->_collisions;
+		int before = collisions.size();
+		std::erase_if(collisions, [](auto& c)
+			{
+				if (!c.isInvalid())
+					c.callEvent();
+				return c.isInvalid();
+			});
+		int after = collisions.size();
+		if (!island->_isInvalid && before != after)
+		{
+			island->_maySplit = true;
+			_splitIsland.push({ (int)island->_objs.size(), island->_id, island });
+		}
+	}
+
+	std::erase_if(_islands[1]->_collisions, [this](auto& c)
 		{
 			if (!c.isInvalid())
+			{
 				c.callEvent();
-			return c.isInvalid();
+				if (!c.isInvalid() && !c._isTrigger)
+				{
+					Island* islandA = c._colliderA->attachedObj()._island;
+					Island* islandB = c._colliderB->attachedObj()._island;
+					std::vector<Object*>& objsA = islandA->_objs;
+					std::vector<Object*>& objsB = islandB->_objs;
+					std::vector<Collision>& collisionsA = islandA->_collisions;
+					std::vector<Collision>& collisionsB = islandB->_collisions;
+
+					if (islandA == islandB || islandA == _islands[1] || islandB == _islands[1])
+					{
+						if (islandA == islandB || islandB == _islands[1])
+							collisionsA.push_back(c);
+						else
+							collisionsB.push_back(c);
+					}
+					else
+					{
+						// merge island. (둘 중 하나라도 maySplit이면 합쳐진 island는 maySplit)
+						if (objsA.size() >= objsB.size())
+						{
+							objsA.reserve(objsA.size() + objsB.size());
+							collisionsA.reserve(collisionsA.size() + collisionsB.size() + 1);
+							for (auto& obj : objsB)
+							{
+								obj->_island = islandA;
+								objsA.push_back(obj);
+							}
+							for (auto& collision : collisionsB)
+								collisionsA.push_back(collision);
+							collisionsA.push_back(c);
+							islandA->_maySplit = islandA->_maySplit || islandB->_maySplit;
+							islandB->_isInvalid = true;
+							if (islandA->_maySplit)
+								_splitIsland.push({ (int)islandA->_objs.size(), islandA->_id, islandA });
+						}
+						else
+						{
+							objsB.reserve(objsA.size() + objsB.size());
+							collisionsB.reserve(collisionsA.size() + collisionsB.size() + 1);
+							for (auto& obj : objsA)
+							{
+								obj->_island = islandB;
+								objsB.push_back(obj);
+							}
+							for (auto& collision : collisionsA)
+								collisionsB.push_back(collision);
+							collisionsB.push_back(c);
+							islandB->_maySplit = islandA->_maySplit || islandB->_maySplit;
+							islandA->_isInvalid = true;
+							if (islandB->_maySplit)
+								_splitIsland.push({ (int)islandB->_objs.size(), islandB->_id, islandB });
+						}
+					}
+				}
+			}
+			return c.isInvalid() || !c._isTrigger;
 		});
 }
-void World::integrateVelocity(float dt)
+void World::updateIslands()
 {
-	for (Object* obj : _objs)
-		if (obj->type() == BodyType::DYNAMIC)
-		{
-			float gScale = obj->_gravityScale;
-			obj->_linearV += (obj->_force * obj->_invM + _gravity * gScale) * dt;
-			obj->_angularV += obj->_torque * obj->_invI * dt;
-
-			obj->_force = {};
-			obj->_torque = 0.0f;
-		}
-}
-void World::integratePosition(float dt)
-{
-	for (Object* obj : _objs)
+	while (!_splitIsland.empty())
 	{
-		obj->_pos += obj->_linearV * dt;
-		obj->_rot += obj->_angularV * dt;
+		auto [bodies, islandID, island] = _splitIsland.top();
+		_splitIsland.pop();
+		if (bodies != island->_objs.size() || island->_isInvalid || !island->_maySplit)
+			continue;
+		island->_split = true;
+		break;
 	}
+	
+	{
+		std::lock_guard<std::mutex> lock(_qMtx);
+		for (int i = 2; i < _islands.size(); ++i)
+			if (!_islands[i]->_isInvalid)
+			{
+				_q.push({ i, JobType::SIMULATE_ISLAND });
+				++_cnt;
+			}
+		_qCV.notify_all();
+	}
+	{
+		std::unique_lock<std::mutex> lock(_cntMtx);
+		_cntCV.wait(lock, [this]() { return _cnt == 0; });
+	}
+
+	std::erase_if(_islands, [this](auto& island)
+		{
+			if (island->_isInvalid)
+			{
+				_islandPool.release(island);
+				return true;
+			}
+			return false;
+		});
 }
 void World::add(Collider* collider)
 {
@@ -118,15 +232,29 @@ void World::remove(Collider* collider)
 	collider->_node = nullptr;
 
 	// invoke exit event
-	for (auto it = _collisions.begin(); it != _collisions.end();)
 	{
-		it = std::find_if(it, _collisions.end(),
-			[collider](auto& c) { return c._colliderA == collider || c._colliderB == collider; });
-		if (it == _collisions.end())
-			break;
-		it->invalidate();
-		// TODO : remove collision from island
-		++it;
+		std::vector<Collision>& collisions = collider->attachedObj()._island->_collisions;
+		for (auto it = collisions.begin(); it != collisions.end();)
+		{
+			it = std::find_if(it, collisions.end(),
+				[collider](auto& c) { return c._colliderA == collider || c._colliderB == collider; });
+			if (it == collisions.end())
+				break;
+			it->invalidate();
+			++it;
+		}
+	}
+	{
+		std::vector<Collision>& collisions = _islands[1]->_collisions;
+		for (auto it = collisions.begin(); it != collisions.end();)
+		{
+			it = std::find_if(it, collisions.end(),
+				[collider](auto& c) { return c._colliderA == collider || c._colliderB == collider; });
+			if (it == collisions.end())
+				break;
+			it->invalidate();
+			++it;
+		}
 	}
 }
 void World::move(Collider* collider)
@@ -136,7 +264,8 @@ void World::move(Collider* collider)
 }
 void World::tMain()
 {
-	int mod;
+	int val;
+	JobType type;
 
 	while (_running)
 	{
@@ -145,31 +274,60 @@ void World::tMain()
 			_qCV.wait(lock, [this]() { return !_q.empty() || !_running; });
 			if (!_running)
 				return;
-			mod = _q.front();
+			std::tie(val, type) = _q.front();
 			_q.pop();
 		}
 
-		for (int i = mod; i < _collisions.size(); i += _threadCnt)
-			if (!_collisions[i].isInvalid())
+		switch (type)
+		{
+		case World::JobType::NARROW_PHASE:
+		{
+			int totalSum = *(_cSum.end() - 1);
+			int quotient = totalSum / _threadCnt;
+			int quota = (val != _threadCnt - 1) ? quotient : (quotient + totalSum % _threadCnt);
+			int start = quotient * val;
+			int islandIdx = std::upper_bound(_cSum.begin(), _cSum.end(), start) - _cSum.begin();
+			int cIdx = 0;
+			for (int i = start; i < start + quota; ++i)
 			{
-				if (_collisions[i].narrowPhase())
+				while (true)
 				{
-					switch (_collisions[i]._evt)
-					{
-					case CollisionEvtType::ENTER: _collisions[i]._evt = CollisionEvtType::STAY; break;
-					case CollisionEvtType::NONE: _collisions[i]._evt = CollisionEvtType::ENTER; break;
-					}
+					if (i < _cSum[islandIdx])
+						break;
+					++islandIdx;
 				}
-				else
+				cIdx = i - _cSum[islandIdx - 1];
+				std::vector<Collision>& collisions = _islands[islandIdx]->_collisions;
+				if (!collisions[cIdx].isInvalid())
 				{
-					switch (_collisions[i]._evt)
+					if (collisions[cIdx].narrowPhase())
 					{
-					case CollisionEvtType::ENTER:
-					case CollisionEvtType::STAY: _collisions[i]._evt = CollisionEvtType::EXIT; break;
-					case CollisionEvtType::NONE: _collisions[i]._colliderA = _collisions[i]._colliderB = nullptr; break;
+						switch (collisions[cIdx]._evt)
+						{
+						case CollisionEvtType::ENTER: collisions[cIdx]._evt = CollisionEvtType::STAY; break;
+						case CollisionEvtType::NONE: collisions[cIdx]._evt = CollisionEvtType::ENTER; break;
+						}
+					}
+					else
+					{
+						switch (collisions[cIdx]._evt)
+						{
+						case CollisionEvtType::ENTER:
+						case CollisionEvtType::STAY: collisions[cIdx]._evt = CollisionEvtType::EXIT; break;
+						case CollisionEvtType::NONE: collisions[cIdx]._colliderA = collisions[cIdx]._colliderB = nullptr; break;
+						}
 					}
 				}
 			}
+			break;
+		}
+		case World::JobType::SIMULATE_ISLAND:
+			_islands[val]->update(_gravity, _vIter, _pIter, _dt);
+			if (_islands[val]->_split)
+				;
+			break;
+		}
+		
 
 		{
 			std::lock_guard<std::mutex> lock(_cntMtx);
@@ -178,5 +336,11 @@ void World::tMain()
 				_cntCV.notify_one();
 		}
 	}
+}
+void World::narrowPhase()
+{
+}
+void World::simulateIsland()
+{
 }
 #pragma endregion

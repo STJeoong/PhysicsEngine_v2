@@ -26,6 +26,7 @@ private:
     void ll(BVHNode* a);
     float cost(BVHNode* node, const AABB& aabb) const;
 
+    int _nodeID = -1; // TODO : overflow?
     ObjectPool<BVHNode> _pool;
     BVHNode* _root = nullptr;
     FastStack<BVHNode*> _stk;

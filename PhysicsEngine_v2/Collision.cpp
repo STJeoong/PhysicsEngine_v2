@@ -32,6 +32,7 @@ void Collision::callEvent()
 	case CollisionEvtType::ENTER:
 		_colliderA->_overlapped.push_back(_colliderB);
 		_colliderB->_overlapped.push_back(_colliderA);
+		_evtCalled = true;
 		if (_isTrigger)
 		{
 			objA.onTriggerEnter(_colliderA, _colliderB);
@@ -538,9 +539,12 @@ void Collision::invalidate()
 	Object& objA = colA->attachedObj();
 	Object& objB = colB->attachedObj();
 
-	std::erase(colA->_overlapped, _colliderB);
-	std::erase(colB->_overlapped, _colliderA);
 	_colliderA = _colliderB = nullptr;
+	if (!_evtCalled)
+		return;
+
+	std::erase(colA->_overlapped, colB);
+	std::erase(colB->_overlapped, colA);
 
 	if (_isTrigger)
 	{

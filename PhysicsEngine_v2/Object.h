@@ -7,6 +7,7 @@
 #include "Collider.h"
 
 
+class Island;
 class Component;
 class Collision;
 class Object
@@ -14,6 +15,7 @@ class Object
 	friend class Collision;
 	friend class Contact;
 	friend class World;
+	friend class Island;
 public:
 	Object(World* world, const BodyDef& def, const Vec2& pos, float rot);
 	virtual ~Object();
@@ -49,6 +51,7 @@ private:
 	void resetMassData();
 
 	World& _world;
+	Island* _island = nullptr;
 	bool _active = true;
 	std::vector<Component*> _components;
 	std::vector<Collider*> _colliders;

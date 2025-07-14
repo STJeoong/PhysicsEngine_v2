@@ -8,11 +8,9 @@
 BVH::BVH() : _pool([](BVHNode* node) { node->_height = 0; node->_moved = false; node->_parent = node->_left = node->_right = nullptr; }) {}
 BVHNode* BVH::insert(Collider* collider)
 {
-    static int cnt = -1; // TODO : overflow?
-
     BVHNode* node = _pool.get();
     if (node->_id == -1)
-        node->_id = ++cnt;
+        node->_id = ++_nodeID;
     node->_aabb = collider->aabb();
     node->_collider = collider;
     node->_moved = true;

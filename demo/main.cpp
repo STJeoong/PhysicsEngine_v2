@@ -3,6 +3,8 @@
 #include <SFML/Graphics.hpp>
 #include <Windows.h>
 #include <DbgHelp.h>
+#include <iostream>
+#include <LayerFilter.h>
 #include "Demo.h"
 #pragma comment(lib, "DbgHelp.lib")
 
@@ -27,7 +29,6 @@ static LONG WINAPI createDump(EXCEPTION_POINTERS* exceptPointers)
 	}
 	return EXCEPTION_EXECUTE_HANDLER;
 }
-#include <iostream>
 int main()
 {
     SetUnhandledExceptionFilter(createDump);
@@ -36,6 +37,7 @@ int main()
     sf::View zoomedView = window.getDefaultView();
     zoomedView.zoom(1.0f / 1.0f);
 
+    LayerFilter::enable(0, 0);
     demo1();
     int i = 0;
     std::chrono::milliseconds avg(0);

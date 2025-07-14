@@ -7,8 +7,6 @@ extern World* world;
 
 void demo1()
 {
-    LayerFilter::enable(0, 0);
-
     delete world;
     world = new World;
     world->gravity({0.0f, 10.0f});

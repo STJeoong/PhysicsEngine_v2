@@ -14,6 +14,7 @@ enum class CollisionEvtType
 };
 class Collision
 {
+	friend class Island;
 	friend class World;
 public:
 	Collision() = default;
@@ -48,4 +49,5 @@ private:
 	float _friction = 0.0f;
 	bool _isTrigger = false;
 	CollisionEvtType _evt = CollisionEvtType::NONE;
+	bool _evtCalled = false; // enter event 호출한적 있는지
 };
