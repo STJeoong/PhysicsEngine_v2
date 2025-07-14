@@ -5,6 +5,7 @@
 #include <condition_variable>
 #include <tuple>
 #include <mutex>
+#include <functional>
 #include "Vec2.h"
 #include "FastVector.h"
 #include "FastQueue.h"
@@ -36,13 +37,13 @@ public:
 	void gravity(const Vec2& newGravity) { _gravity = newGravity; }
 private:
 	void updateCollisions();
-	void updateIslands();
+	void updateIslands(float dt, int vIter, int pIter);
 	void add(Collider* collider);
 	void remove(Collider* collider);
 	void move(Collider* collider);
 	void tMain();
-	void narrowPhase();
-	void simulateIsland();
+	void narrowPhase(int idx);
+	void simulateIsland(Island* island, const Vec2& gravity, float dt, int vIter, int pIter);
 
 	BVH _bvh;
 	std::vector<Object*> _objs;
@@ -51,9 +52,6 @@ private:
 	FastVector<int> _cSum; // 누적합
 
 	int _islandID = -1; // TODO : overflow?
-	float _dt = 0.0f;
-	int _vIter = 0;
-	int _pIter = 0;
 	Vec2 _gravity;
 	std::vector<Island*> _islands; // _island[0]은 사용 안함. _island[1]은 특수목적 가상 아일랜드. _island[1]에 새로운 충돌쌍을 넣을거임.
 	ObjectPool<Island> _islandPool;
@@ -64,9 +62,9 @@ private:
 	bool _running = true;
 	int _threadCnt = 0;
 	std::vector<std::thread> _workers;
-	std::condition_variable _qCV; // condition variable for queue
-	std::mutex _qMtx; // mutex for queue
-	FastQueue<std::pair<int, JobType>> _q;
+	std::condition_variable _jobCV; // condition variable for jobs
+	std::mutex _jobMtx; // mutex for jobs
+	FastQueue<std::function<void()>> _jobs;
 	std::condition_variable _cntCV; // condition variable for cnt
 	std::mutex _cntMtx; // mutex for cnt
 	int _cnt = 0;
