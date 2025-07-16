@@ -25,11 +25,16 @@ void BVH::remove(BVHNode* node)
 void BVH::move(Collider* collider)
 {
     BVHNode* node = collider->node();
-
-    this->removeLeaf(node);
-    node->_aabb = collider->aabb();
-    this->insertLeaf(node);
     node->_moved = true;
+    if (node->_aabb.contains(collider->aabb()))
+        return;
+
+    node->_aabb = collider->aabb();
+    // enlarge aabb
+    node->_aabb += Vec2(0.5f, 0.5f);
+    node->_aabb -= Vec2(0.5f, 0.5f);
+    this->removeLeaf(node);
+    this->insertLeaf(node);
 }
 void BVH::makeCandidates(const std::vector<BVHNode*>& queryNodes, FastVector<std::pair<BVHNode*, BVHNode*>>& candidates)
 {
