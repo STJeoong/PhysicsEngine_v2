@@ -10,10 +10,10 @@ public:
 	Vec2 localPA() const { return _localPA; }
 	Vec2 localPB() const { return _localPB; }
 private:
+	void preSolve(float bounciness, float threshold);
 	void warmStart();
-	void computeInitialValues(float bounciness, float threshold);
-	void solveVelocityConstraint(float friction);
-	void solvePositionConstraint();
+	void solve(float friction, float bias, float massScale, float impulseScale);
+	void applyBounciness();
 	void update();
 
 	Collider* _colliderA = nullptr;
@@ -34,9 +34,5 @@ private:
 
 	float _bouncinessBias = 0.0f;
 
-	bool _isCircleA = false;
-	bool _isCircleB = false;
-	bool _isEdgeA = false;
-	bool _isEdgeB = false;
 	uint8_t _key = 0; // けけけけ けけけけ. 1bit : point(0), edge(1), 3bit : point or edge index. A(4bit. 1+3) B(4bit. 1+3)
 };

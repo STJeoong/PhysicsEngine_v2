@@ -54,12 +54,12 @@ void World::remove(Object* obj)
 	
 	delete obj;
 }
-void World::update(float dt, int vIter, int pIter)
+void World::update(float dt, int subStep)
 {
 	std::erase_if(_objs, [dt](auto& obj) { if (obj != nullptr && obj->active()) obj->update(dt); return obj == nullptr; });
 	
 	this->updateCollisions();
-	this->updateIslands(dt, vIter, pIter);
+	this->updateIslands(dt / subStep, subStep);
 }
 #pragma endregion
 
@@ -177,7 +177,7 @@ void World::updateCollisions()
 			return c.isInvalid() || !c._isTrigger;
 		});
 }
-void World::updateIslands(float dt, int vIter, int pIter)
+void World::updateIslands(float dt, int subStep)
 {
 	while (!_splitIsland.empty())
 	{
@@ -194,7 +194,7 @@ void World::updateIslands(float dt, int vIter, int pIter)
 		for (int i = 2; i < _islands.size(); ++i)
 			if (!_islands[i]->_isInvalid)
 			{
-				_jobs.push([this, i, dt, vIter, pIter]() { this->simulateIsland(_islands[i], _gravity, dt, vIter, pIter); });
+				_jobs.push([this, i, dt, subStep]() { this->simulateIsland(_islands[i], _gravity, dt, subStep); });
 				++_cnt;
 			}
 		_jobCV.notify_all();
@@ -324,9 +324,9 @@ void World::narrowPhase(int idx)
 		}
 	}
 }
-void World::simulateIsland(Island* island, const Vec2& gravity, float dt, int vIter, int pIter)
+void World::simulateIsland(Island* island, const Vec2& gravity, float dt, int subStep)
 {
-	island->update(gravity, dt, vIter, pIter);
+	island->update(gravity, dt, subStep);
 	if (!island->_split)
 		return;
 

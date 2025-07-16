@@ -60,29 +60,72 @@ void Collision::callEvent()
 	case CollisionEvtType::NONE: break;
 	}
 }
-void Collision::preSolve()
+void Collision::preSolve(float dt, float hertz)
 {
 	if (_isTrigger)
 		return;
+
+	// Stiffer for dynamic vs static
+	if (_colliderA->attachedObj().type() == BodyType::STATIC || _colliderB->attachedObj().type() == BodyType::STATIC)
+		hertz *= 2.0f;
+
+	static const float DAMPING_RATIO = 10.0f; // zeta
+	float omega = 2.0f * PI * hertz;
+	float a1 = 2.0f * DAMPING_RATIO + dt * omega;
+	float a2 = dt * omega * a1;
+	float a3 = 1.0f / (1.0f + a2);
+
+	_biasRate = omega / a1;
+	_massScale = a2 * a3;
+	_impulseScale = a3;
+
+	for (int i = 0; i < _size; ++i)
+		_contacts[i].preSolve(_bounciness, _bouncinessThreshold);
+}
+void Collision::warmStart()
+{
+	if (_isTrigger)
+		return;
+	for (int i = 0; i < _size; ++i)
+		_contacts[i].warmStart();
+}
+void Collision::update()
+{
+	if (_isTrigger)
+		return;
+	for (int i = 0; i < _size; ++i)
+		_contacts[i].update();
+}
+void Collision::solve(float dt, bool useBias)
+{
+	if (_isTrigger)
+		return;
+	static const float MAX_CORRECTION = 3.0f;
+
 	for (int i = 0; i < _size; ++i)
 	{
-		_contacts[i].warmStart();
-		_contacts[i].computeInitialValues(_bounciness, _bouncinessThreshold);
+		float bias = 0.0f;
+		float massScale = 1.0f;
+		float impulseScale = 0.0f;
+		float depth = _contacts[i]._depth;
+
+		if (depth < 0.0f)
+			bias = -depth / dt;
+		else if (useBias)
+		{
+			bias = -std::min(_massScale * _biasRate * depth, MAX_CORRECTION);
+			massScale = _massScale;
+			impulseScale = _impulseScale;
+		}
+		_contacts[i].solve(_friction, bias, massScale, impulseScale);
 	}
 }
-void Collision::solveVelocityConstraint()
+void Collision::applyBounciness()
 {
 	if (_isTrigger)
 		return;
 	for (int i = 0; i < _size; ++i)
-		_contacts[i].solveVelocityConstraint(_friction);
-}
-void Collision::solvePositionConstraint()
-{
-	if (_isTrigger)
-		return;
-	for (int i = 0; i < _size; ++i)
-		_contacts[i].solvePositionConstraint();
+		_contacts[i].applyBounciness();
 }
 bool Collision::narrowPhase()
 {
@@ -113,7 +156,7 @@ bool Collision::narrowPhase()
 			return false;
 		if (_isTrigger)
 			return true;
-		this->generateContact(dir.normalized());
+		this->circleCircle(dir.normalized(), pA, pB);
 	}
 	else
 	{
@@ -124,101 +167,22 @@ bool Collision::narrowPhase()
 			return true;
 		if (points.size() < 3)
 			this->fill(points);
-		this->epa(points);
+		Vec2 normal = this->epa(points);
+		bool isEdgeA = _colliderA->isPerpendicularToEdge(normal);
+		bool isEdgeB = _colliderB->isPerpendicularToEdge(normal);
+
+		if ((isCircleA && isEdgeB) || (isCircleB && isEdgeA)) // circle & edge
+			this->circleEdge(normal);
+		else if ((isCircleA && !isEdgeB) || (isCircleB && !isEdgeA)) // circle & point
+			this->circlePoint(normal);
+		else // clipping method
+			this->polygonPolygon(normal, isEdgeA);
 	}
 	_bounciness = std::max(_colliderA->bounciness(), _colliderB->bounciness());
 	_bouncinessThreshold = std::min(_colliderA->bouncinessThreshold(), _colliderB->bouncinessThreshold());
 	_friction = std::sqrtf(_colliderA->friction() * _colliderB->friction());
 	return true;
 }
-//bool Collision::narrowPhase()
-//{
-//	if (!this->sat())
-//		return false;
-//	_bounciness = std::max(_colliderA->bounciness(), _colliderB->bounciness());
-//	_bouncinessThreshold = std::min(_colliderA->bouncinessThreshold(), _colliderB->bouncinessThreshold());
-//	_friction = std::sqrtf(_colliderA->friction() * _colliderB->friction());
-//	return true;
-//}
-//bool Collision::sat()
-//{
-//	static FastVector<Vec2> axes(20);
-//	bool isCircleA = _colliderA->isCircle();
-//	bool isCircleB = _colliderB->isCircle();
-//	Vec2 cA = _colliderA->toWorld({});
-//	Vec2 cB = _colliderB->toWorld({});
-//	int pointCntA = _colliderA->pointCount(), pointCntB = _colliderB->pointCount();
-//
-//	if (isCircleA && isCircleB)
-//	{
-//		Vec2 dir = cB - cA;
-//		Vec2 pA = _colliderA->supportPoint(dir);
-//		Vec2 pB = _colliderB->supportPoint(dir * -1.0f);
-//		float depth = Vec2::dot(dir, pA - pB);
-//		if (depth < 0.0f)
-//			return false;
-//		this->generateContact(dir.normalized(), true, true, false, false);
-//		return true;
-//	}
-//
-//	// input axis
-//	axes.clear();
-//	for (int i = 0; i < pointCntA; ++i)
-//	{
-//		Vec2 p1 = _colliderA->point(i);
-//		Vec2 p2 = _colliderA->point((i + 1) % pointCntA);
-//		Vec2 edge = p2 - p1;
-//
-//		axes.push_back(Vec2(-edge.y, edge.x).normalized());
-//	}
-//	for (int i = 0; i < pointCntB; ++i)
-//	{
-//		Vec2 p1 = _colliderB->point(i);
-//		Vec2 p2 = _colliderB->point((i + 1) % pointCntB);
-//		Vec2 edge = p2 - p1;
-//
-//		axes.push_back(Vec2(-edge.y, edge.x).normalized());
-//	}
-//
-//
-//	// SAT
-//	float minOverlap = FLT_MAX;
-//	Vec2 normal;
-//	bool isEdgeA = false, isEdgeB = false;
-//	for (int i = 0; i < axes.size(); ++i)
-//	{
-//		auto [minA, maxA] = _colliderA->project(axes[i]);
-//		auto [minB, maxB] = _colliderB->project(axes[i]);
-//		float overlap = std::min(maxA, maxB) - std::max(minA, minB);
-//		bool contain = (minA >= minB && maxA <= maxB) || (minB >= minA && maxB <= maxA);
-//
-//		if (overlap < 0.0f)
-//			return false;
-//		if (overlap < minOverlap)
-//		{
-//			minOverlap = overlap;
-//			normal = axes[i];
-//			if (i < pointCntA)
-//			{
-//				isEdgeA = true;
-//				isEdgeB = false;
-//			}
-//			else
-//			{
-//				isEdgeA = false;
-//				isEdgeB = true;
-//			}
-//		}
-//		else if (overlap == minOverlap && contain)
-//		{
-//
-//		}
-//	}
-//	if (Vec2::dot(normal, cB - cA) < 0.0f)
-//		normal *= -1.0f;
-//	this->generateContact(normal, isCircleA, isCircleB, isEdgeA, isEdgeB);
-//	return true;
-//}
 bool Collision::gjk(FastVector<Vec2>& points)
 {
 	Vec2 supportVec = { 1.0f,0.0f };
@@ -266,7 +230,7 @@ bool Collision::gjk(FastVector<Vec2>& points)
 		return true;
 	}
 }
-void Collision::epa(FastVector<Vec2>& points)
+Vec2 Collision::epa(FastVector<Vec2>& points)
 {
 	thread_local FastMinHeap<std::tuple<float, int, int>> pq(50);
 
@@ -311,50 +275,19 @@ void Collision::epa(FastVector<Vec2>& points)
 		}
 		points.push_back(p);
 	}
-	this->generateContact(supportVec.normalized());
+	return supportVec.normalized();
 }
-void Collision::generateContact(const Vec2& normal)
+void Collision::circleCircle(const Vec2& normal, const Vec2& pA, const Vec2& pB)
 {
-	bool isEdgeA = _colliderA->isPerpendicularToEdge(normal);
-	bool isEdgeB = _colliderB->isPerpendicularToEdge(normal);
-	bool isCircleA = _colliderA->isCircle();
-	bool isCircleB = _colliderB->isCircle();
-
-	if (isCircleA && isCircleB) // circle & circle
-		this->circleCircle(normal);
-	else if ((isCircleA && isEdgeB) || (isCircleB && isEdgeA)) // circle & edge
-		this->circleEdge(normal);
-	else if ((isCircleA && !isEdgeB) || (isCircleB && !isEdgeA)) // circle & point
-		this->circlePoint(normal);
-	else // clipping method
-		this->polygonPolygon(normal, isEdgeA);
-}
-//void Collision::generateContact(const Vec2& normal, bool isCircleA, bool isCircleB, bool isEdgeA, bool isEdgeB)
-//{
-//	if (isCircleA && isCircleB) // circle & circle
-//		this->circleCircle(normal);
-//	else if ((isCircleA && isEdgeB) || (isCircleB && isEdgeA)) // circle & edge
-//		this->circleEdge(normal);
-//	else // clipping method
-//		this->polygonPolygon(normal, isEdgeA);
-//}
-void Collision::circleCircle(const Vec2& normal)
-{
-	if (_size == 1)
-	{
-		_contacts[0].update();
-		_contacts[0]._tangent = Vec2::cross(_contacts[0]._normal, 1.0f);
-		return;
-	}
 	_size = 1;
-	Vec2 pA = _colliderA->supportPoint(normal);
-	Vec2 pB = _colliderB->supportPoint(normal * -1.0f);
-	_contacts[0]._isCircleA = true;
-	_contacts[0]._isCircleB = true;
 	_contacts[0]._normal = normal;
 	_contacts[0]._tangent = Vec2::cross(normal, 1.0f);
 	_contacts[0]._rA = pA - _colliderA->toWorld({});
 	_contacts[0]._rB = pB - _colliderB->toWorld({});
+	_contacts[0]._localNormal = Mat22(-_colliderA->attachedObj().rot()) * normal;
+	_contacts[0]._localPA = _colliderA->toLocal(pA);
+	_contacts[0]._localPB = _colliderB->toLocal(pB);
+	_contacts[0]._depth = Vec2::dot(normal, pA - pB);
 }
 void Collision::circleEdge(const Vec2& normal)
 {
@@ -374,8 +307,6 @@ void Collision::circleEdge(const Vec2& normal)
 		pA = _colliderA->supportPoint(normal);
 		pB = line.project(pA);
 		key = (1 << 3) | edgeIdx;
-		_contacts[0]._isCircleA = true;
-		_contacts[0]._isEdgeB = true;
 		_contacts[0]._localNormal = Mat22(-_colliderB->attachedObj().rot()) * normal;
 	}
 	else
@@ -388,14 +319,13 @@ void Collision::circleEdge(const Vec2& normal)
 		pB = _colliderB->supportPoint(normal * -1.0f);
 		pA = line.project(pB);
 		key = (1 << 7) | (edgeIdx << 4);
-		_contacts[0]._isCircleB = true;
-		_contacts[0]._isEdgeA = true;
 		_contacts[0]._localNormal = Mat22(-_colliderA->attachedObj().rot()) * normal;
 	}
 	_contacts[0]._localPA = _colliderA->toLocal(pA);
 	_contacts[0]._localPB = _colliderB->toLocal(pB);
 	_contacts[0]._rA = pA - _colliderA->toWorld({});
 	_contacts[0]._rB = pB - _colliderB->toWorld({});
+	_contacts[0]._depth = Vec2::dot(normal, pA - pB);
 
 	if (key != _contacts[0]._key)
 	{
@@ -418,9 +348,6 @@ void Collision::circlePoint(const Vec2& normal)
 		pA = _colliderA->supportPoint(normal);
 		pB = _colliderB->point(pointIdx);
 		key = pointIdx;
-		_contacts[0]._isCircleA = true;
-		_contacts[0]._isEdgeB = false;
-		_contacts[0]._localNormal = Mat22(-_colliderA->attachedObj().rot()) * normal;
 	}
 	else
 	{
@@ -429,14 +356,13 @@ void Collision::circlePoint(const Vec2& normal)
 		pA = _colliderA->point(pointIdx);
 		pB = _colliderB->supportPoint(normal * -1.0f);
 		key = pointIdx << 4;
-		_contacts[0]._isCircleB = true;
-		_contacts[0]._isEdgeA = false;
-		_contacts[0]._localNormal = Mat22(-_colliderB->attachedObj().rot()) * normal;
 	}
+	_contacts[0]._localNormal = Mat22(-_colliderA->attachedObj().rot()) * normal;
 	_contacts[0]._localPA = _colliderA->toLocal(pA);
 	_contacts[0]._localPB = _colliderB->toLocal(pB);
 	_contacts[0]._rA = pA - _colliderA->toWorld({});
 	_contacts[0]._rB = pB - _colliderB->toWorld({});
+	_contacts[0]._depth = Vec2::dot(normal, pA - pB);
 
 	if (key != _contacts[0]._key)
 	{
@@ -469,7 +395,6 @@ void Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 		for (int i = 0; i < 2; ++i)
 			contacts[i]._key = (1 << 7) | (edgeIdxA << 4) | ((edgeIdxB + i) % _colliderB->pointCount());
 		contacts[0]._localNormal = contacts[1]._localNormal = Mat22(-_colliderA->attachedObj().rot()) * normal;
-		contacts[0]._isEdgeA = contacts[1]._isEdgeA = true;
 	}
 	else
 	{
@@ -481,7 +406,6 @@ void Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 		for (int i = 0; i < 2; ++i)
 			contacts[i]._key = (((edgeIdxA + i) % _colliderA->pointCount()) << 4) | (1 << 3) | edgeIdxB;
 		contacts[0]._localNormal = contacts[1]._localNormal = Mat22(-_colliderB->attachedObj().rot()) * normal;
-		contacts[0]._isEdgeB = contacts[1]._isEdgeB = true;
 	}
 
 	// clipping
@@ -517,6 +441,7 @@ void Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 				contacts[size]._localPB = _colliderB->toLocal(pB);
 				contacts[size]._rA = pA - _colliderA->toWorld({});
 				contacts[size]._rB = pB - _colliderB->toWorld({});
+				contacts[size]._depth = Vec2::dot(normal, pA - pB);
 				++size;
 			}
 	}

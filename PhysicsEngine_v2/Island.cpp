@@ -4,21 +4,35 @@
 #include <iostream>
 #include <format>
 #pragma region public
-void Island::update(const Vec2& gravity, float dt, int vIter, int pIter)
+void Island::update(const Vec2& gravity, float dt, int subStep)
 {
-	this->integrateVelocity(gravity, dt);
+	static const float MAX_CONTACT_HERTZ = 30.0f;
+	float contactHertz = std::min(MAX_CONTACT_HERTZ, 0.125f / dt);
+
 	for (auto& c : _collisions)
 		if (!c.isInvalid())
-			c.preSolve();
-	for (int i = 0; i < vIter; ++i)
+			c.preSolve(dt, contactHertz);
+	for (int i = 0; i < subStep; ++i)
+	{
+		this->integrateVelocity(gravity, dt);
 		for (auto& c : _collisions)
 			if (!c.isInvalid())
-				c.solveVelocityConstraint();
-	this->integratePosition(dt);
-	for (int i = 0; i < pIter; ++i)
+				c.warmStart();
 		for (auto& c : _collisions)
 			if (!c.isInvalid())
-				c.solvePositionConstraint();
+				c.solve(dt, true);
+		this->integratePosition(dt);
+		for (auto& c : _collisions)
+			if (!c.isInvalid())
+				c.update();
+		// relaxation
+		for (auto& c : _collisions)
+			if (!c.isInvalid())
+				c.solve(dt, false);
+		for (auto& c : _collisions)
+			if (!c.isInvalid())
+				c.applyBounciness();
+	}
 }
 #pragma endregion
 

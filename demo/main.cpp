@@ -71,12 +71,12 @@ int main()
         }
         auto now = std::chrono::high_resolution_clock::now();
         auto dt = std::chrono::duration_cast<std::chrono::milliseconds>(now - last);
-        if (dt.count() < 20ll) continue;
+        if (dt.count() < 17ll) continue;
         window.clear(sf::Color::Black);
         if (world != nullptr)
         {
             auto s = std::chrono::high_resolution_clock::now();
-            world->update(0.02f, 8, 2);
+            world->update(1.0f / 60, 4);
             auto e = std::chrono::high_resolution_clock::now();
             avg += std::chrono::duration_cast<std::chrono::milliseconds>(e - s);
             ++i;

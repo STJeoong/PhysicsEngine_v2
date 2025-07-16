@@ -7,7 +7,7 @@ class Island
 {
 	friend class World;
 public:
-	void update(const Vec2& gravity, float dt, int vIter, int pIter);
+	void update(const Vec2& gravity, float dt, int subStep);
 private:
 	void integrateVelocity(const Vec2& gravity, float dt);
 	void integratePosition(float dt);

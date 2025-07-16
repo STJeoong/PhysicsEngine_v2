@@ -27,17 +27,17 @@ public:
 	template<typename T, typename ...Args> requires std::derived_from<T, Object> && std::constructible_from<T, World*, Args...>
 	T* instantiate(Args&&... args);
 	void remove(Object* obj);
-	void update(float dt, int vIter, int pIter);
+	void update(float dt, int subStep);
 	void gravity(const Vec2& newGravity) { _gravity = newGravity; }
 private:
 	void updateCollisions();
-	void updateIslands(float dt, int vIter, int pIter);
+	void updateIslands(float dt, int subStep);
 	void add(Collider* collider);
 	void remove(Collider* collider);
 	void move(Collider* collider);
 	void tMain();
 	void narrowPhase(int idx);
-	void simulateIsland(Island* island, const Vec2& gravity, float dt, int vIter, int pIter);
+	void simulateIsland(Island* island, const Vec2& gravity, float dt, int subStep);
 
 	BVH _bvh;
 	std::vector<Object*> _objs;
