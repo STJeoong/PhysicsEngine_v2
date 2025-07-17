@@ -143,7 +143,7 @@ void demo2()
         bodyDef.type = BodyType::STATIC;
         boxDef.halfSize = { 250.0f, 10.0f };
         boxDef.bouncinessThreshold = 50.0f;
-        Object* g3 = world->instantiate<Object>(bodyDef, Vec2{ 400.0f, 335.0f }, 0.0f); // floor
+        Object* g3 = world->instantiate<Object>(bodyDef, Vec2{ 400.0f, 355.0f }, 0.0f); // floor
         BoxCollider* c3 = g3->addCollider<BoxCollider>(boxDef);
         auto r = g3->addComponent<Renderer>(new sf::RectangleShape({ boxDef.halfSize.x * 2, boxDef.halfSize.y * 2 }), boxDef.halfSize);
         sf::Color c = sf::Color::Blue;
@@ -154,13 +154,13 @@ void demo2()
     //g3->moveTo({ 400.0f, 335.0f });
 
     //Point2D startPoint = { 402.0f, 290.5f };
-    Vec2 startPoint = { 372.0f, 320.0f };
+    Vec2 startPoint = { 355.0f, 340.0f };
     Vec2 dx = { 2.15f, 0.0f };
     Vec2 dy = { 0.0f, 2.25f };
-    for (int i = 0; i < 20; ++i)
+    for (int i = 0; i < 50; ++i)
     {
         Vec2 from = startPoint + Vec2(1.0f, 0.0f) * (float)i;
-        for (int j = 0; j < 20 - i; ++j)
+        for (int j = 0; j < 50 - i; ++j)
         {
             BodyDef bodyDef{};
             BoxDef def;
@@ -351,7 +351,7 @@ void demo6()
 
         for (int k = -1; k < 8; ++k)
         {
-            Vec2 startPoint = Vec2(225.0f, 414.0f) + floorDY * (float)m + Vec2(45.0f,0.0f) * k;
+            Vec2 startPoint = Vec2(225.0f, 411.0f) + floorDY * (float)m + Vec2(45.0f,0.0f) * k;
             for (int i = 0; i < 20; ++i)
             {
                 Vec2 from = startPoint + Vec2(1.0f, 0.0f) * (float)i;

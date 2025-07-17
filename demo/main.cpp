@@ -32,17 +32,20 @@ static LONG WINAPI createDump(EXCEPTION_POINTERS* exceptPointers)
 int main()
 {
     SetUnhandledExceptionFilter(createDump);
-
-    sf::View originalView = window.getDefaultView();
-    sf::View zoomedView = window.getDefaultView();
-    zoomedView.zoom(1.0f / 1.0f);
-
     LayerFilter::enable(0, 0);
-    sf::Font font("arial.ttf");
-    sf::Text text(font);
-    text.setCharacterSize(48);
-    text.setFillColor(sf::Color::White);
     demo1();
+
+    sf::View view = window.getDefaultView();
+    sf::Vector2f defaultSize = view.getSize();
+    float zoom = 1.0f;
+
+    sf::Vector2i mousePos;
+    bool dragging = false;
+
+    sf::Font font("arial.ttf");
+    sf::Text text(font, "", 30);
+    text.setPosition({ window.getSize().x / 2.0f, 25.0f });
+    text.setFillColor(sf::Color::White);
     int i = 0;
     std::chrono::milliseconds avg(0);
     auto last = std::chrono::high_resolution_clock::now();
@@ -52,7 +55,7 @@ int main()
         {
             if (evt->is<sf::Event::Closed>())
                 window.close();
-            if (evt->is<sf::Event::KeyPressed>())
+            else if (evt->is<sf::Event::KeyPressed>())
             {
                 auto key = evt->getIf<sf::Event::KeyPressed>();
                 switch (key->code)
@@ -68,6 +71,37 @@ int main()
                 i = 0;
                 avg = std::chrono::milliseconds(0);
             }
+            else if (evt->is<sf::Event::MouseWheelScrolled>())
+            {
+                auto wheel = evt->getIf<sf::Event::MouseWheelScrolled>();
+                if (wheel->delta > 0.0f)
+                    zoom = std::max(0.1f, zoom - 0.1f);
+                else
+                    zoom += 0.1f;
+                view.setSize(defaultSize * zoom);
+            }
+            else if (evt->is<sf::Event::MouseButtonPressed>())
+            {
+                auto mouse = evt->getIf<sf::Event::MouseButtonPressed>();
+                if (mouse->button == sf::Mouse::Button::Right)
+                {
+                    dragging = true;
+                    mousePos = mouse->position;
+                }
+            }
+            else if (evt->is<sf::Event::MouseButtonReleased>())
+            {
+                auto mouse = evt->getIf<sf::Event::MouseButtonReleased>();
+                if (mouse->button == sf::Mouse::Button::Right)
+                    dragging = false;
+            }
+            else if (evt->is<sf::Event::MouseMoved>() && dragging)
+            {
+                auto mouse = evt->getIf<sf::Event::MouseMoved>();
+                sf::Vector2i curMousePos = mouse->position;
+                view.move(sf::Vector2f(mousePos - curMousePos));
+                mousePos = curMousePos;
+            }
         }
         auto now = std::chrono::high_resolution_clock::now();
         auto dt = std::chrono::duration_cast<std::chrono::milliseconds>(now - last);
@@ -82,14 +116,18 @@ int main()
             ++i;
             if (i == 50)
             {
-               text.setString(std::format("avg : {}", avg / 50));
-               i = 0;
-               avg = std::chrono::milliseconds(0);
+                text.setString(std::format("avg : {}", avg / 50));
+                sf::FloatRect rect = text.getLocalBounds();
+                text.setOrigin(rect.getCenter());
+                i = 0;
+                avg = std::chrono::milliseconds(0);
             }
         }
-        window.setView(zoomedView);
+        window.setView(window.getDefaultView());
         window.draw(text);
         window.display();
+
+        window.setView(view);
         last += std::chrono::milliseconds(20);
         last = now;
     }
