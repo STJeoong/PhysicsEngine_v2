@@ -24,6 +24,9 @@
     <Filter Include="소스 파일\Body">
       <UniqueIdentifier>{372adf79-8703-4c78-bcca-2314c5af1022}</UniqueIdentifier>
     </Filter>
+    <Filter Include="소스 파일\Math-SIMD">
+      <UniqueIdentifier>{325c5b1a-c7be-4378-9391-25c2d1e992c7}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Object.cpp">
@@ -68,11 +71,17 @@
     <ClCompile Include="Line.cpp">
       <Filter>소스 파일\Math</Filter>
     </ClCompile>
-    <ClCompile Include="Contact.cpp">
-      <Filter>소스 파일\Collision</Filter>
-    </ClCompile>
     <ClCompile Include="Island.cpp">
       <Filter>소스 파일\World</Filter>
+    </ClCompile>
+    <ClCompile Include="FloatW.cpp">
+      <Filter>소스 파일\Math-SIMD</Filter>
+    </ClCompile>
+    <ClCompile Include="Vec2W.cpp">
+      <Filter>소스 파일\Math-SIMD</Filter>
+    </ClCompile>
+    <ClCompile Include="Mat22W.cpp">
+      <Filter>소스 파일\Math-SIMD</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -151,9 +160,6 @@
     <ClInclude Include="Line.h">
       <Filter>소스 파일\Math</Filter>
     </ClInclude>
-    <ClInclude Include="Contact.h">
-      <Filter>소스 파일\Collision</Filter>
-    </ClInclude>
     <ClInclude Include="TJPUtils.h">
       <Filter>소스 파일\Utils</Filter>
     </ClInclude>
@@ -165,6 +171,18 @@
     </ClInclude>
     <ClInclude Include="Island.h">
       <Filter>소스 파일\World</Filter>
+    </ClInclude>
+    <ClInclude Include="FloatW.h">
+      <Filter>소스 파일\Math-SIMD</Filter>
+    </ClInclude>
+    <ClInclude Include="SIMD.h">
+      <Filter>소스 파일\Math-SIMD</Filter>
+    </ClInclude>
+    <ClInclude Include="Vec2W.h">
+      <Filter>소스 파일\Math-SIMD</Filter>
+    </ClInclude>
+    <ClInclude Include="Mat22W.h">
+      <Filter>소스 파일\Math-SIMD</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

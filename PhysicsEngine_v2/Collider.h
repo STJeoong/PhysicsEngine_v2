@@ -29,10 +29,7 @@ public:
 	virtual Vec2 supportPoint(const Vec2& v) const = 0;
 	virtual bool isPerpendicularToEdge(const Vec2& v) const = 0;
 	virtual constexpr bool isCircle() const = 0;
-	virtual uint8_t edgeIdx(const Vec2& v) const = 0;
-	virtual uint8_t pointIdx(const Vec2& v) const = 0;
-	virtual Vec2 point(uint8_t idx) const = 0;
-	virtual int pointCount() const = 0;
+	virtual std::pair<Vec2, Vec2> edge(const Vec2& v) const = 0;
 	virtual std::pair<float, float> project(const Vec2& axis) const = 0;
 protected:
 	Object& _attachedObj;

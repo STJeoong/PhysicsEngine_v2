@@ -13,7 +13,6 @@ class Collision;
 class Object
 {
 	friend class Collision;
-	friend class Contact;
 	friend class World;
 	friend class Island;
 public:

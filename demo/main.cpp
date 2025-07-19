@@ -123,12 +123,12 @@ int main()
                 avg = std::chrono::milliseconds(0);
             }
         }
-        window.setView(window.getDefaultView());
+        window.setView(window.getDefaultView()); 
         window.draw(text);
         window.display();
 
         window.setView(view);
-        last += std::chrono::milliseconds(20);
+        last += std::chrono::milliseconds(17);
         last = now;
     }
 	return 0;

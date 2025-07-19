@@ -49,12 +49,12 @@ bool BoxCollider::isPerpendicularToEdge(const Vec2& v) const
 	return std::abs(v1) < EPSILON || std::abs(v2) < EPSILON;
 }
 constexpr bool BoxCollider::isCircle() const { return false; }
-uint8_t BoxCollider::edgeIdx(const Vec2& v) const
+std::pair<Vec2, Vec2> BoxCollider::edge(const Vec2& v) const
 {
 	static Vec2 vec[4] = { {1.0f,0.0f}, {0.0f, -1.0f}, {-1.0f, 0.0f}, {0.0f, 1.0f} };
 	Vec2 rotatedV = Mat22(-_attachedObj.rot()) * v;
 	float maxVal = -1.0f;
-	uint8_t ret = 0;
+	uint8_t idx = 0;
 
 	for (int i = 0; i < 4; ++i)
 	{
@@ -62,28 +62,11 @@ uint8_t BoxCollider::edgeIdx(const Vec2& v) const
 		if (val > maxVal)
 		{
 			maxVal = val;
-			ret = i;
+			idx = i;
 		}
 	}
-	return ret;
+	return { _points[idx], _points[(idx + 1) % 4] };
 }
-uint8_t BoxCollider::pointIdx(const Vec2& v) const
-{
-	float maxVal = Vec2::dot(v, _points[0]);
-	uint8_t maxIdx = 0;
-	for (int i = 1; i < 4; ++i)
-	{
-		float val = Vec2::dot(v, _points[i]);
-		if (val > maxVal)
-		{
-			maxVal = val;
-			maxIdx = i;
-		}
-	}
-	return maxIdx;
-}
-Vec2 BoxCollider::point(uint8_t idx) const { return _points[idx]; }
-int BoxCollider::pointCount() const { return 4; }
 std::pair<float, float> BoxCollider::project(const Vec2& axis) const
 {
 	float lo, hi;

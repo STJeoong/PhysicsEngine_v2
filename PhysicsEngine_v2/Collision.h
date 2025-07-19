@@ -1,6 +1,5 @@
 #pragma once
 #include "TJPMath.h"
-#include "Contact.h"
 
 template<typename T>
 class FastVector;
@@ -20,8 +19,6 @@ public:
 	Collision() = default;
 	Collision(Collider* colliderA, Collider* colliderB);
 	bool isInvalid() const { return _colliderA == nullptr || _colliderB == nullptr; }
-	const Contact* contacts() const { return _contacts; }
-	int contactSize() const { return _size; }
 private:
 	void callEvent();
 	void preSolve(float dt, float hertz); // compute values
@@ -34,15 +31,12 @@ private:
 	Vec2 epa(FastVector<Vec2>& points);
 	void circleCircle(const Vec2& normal, const Vec2& pA, const Vec2& pB);
 	void circleEdge(const Vec2& normal);
-	void circlePoint(const Vec2& normal);
-	void polygonPolygon(const Vec2& normal, bool isEdgeA);
+	bool polygonPolygon(const Vec2& normal, bool isEdgeA);
 	void invalidate();
 	void fill(FastVector<Vec2>& points);
 
 	Collider* _colliderA = nullptr;
 	Collider* _colliderB = nullptr;
-	Contact _contacts[2] = {};
-	int _size = 0;
 	float _bounciness = 0.0f;
 	float _bouncinessThreshold = 0.0f;
 	float _friction = 0.0f;
@@ -54,4 +48,23 @@ private:
 	float _biasRate = 0.0f;
 	float _massScale = 0.0f;
 	float _impulseScale = 0.0f;
+
+
+	// experimental (하나의 contact만 가지기)
+	bool _isA = false; // colliderA가 기준
+	Vec2 _localPA = {};
+	Vec2 _localPB = {};
+	Vec2 _rA = {};
+	Vec2 _rB = {};
+	Vec2 _localNormal = {};
+	Vec2 _normal = {};
+	Vec2 _tangent = {};
+	float _normalImpulse = 0.0f;
+	float _tangentImpulse = 0.0f;
+	float _depth = 0.0f;
+
+	float _normalEffMass = 0.0f;
+	float _tangentEffMass = 0.0f;
+
+	float _bouncinessBias = 0.0f;
 };

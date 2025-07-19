@@ -28,10 +28,7 @@ Vec2 CircleCollider::supportPoint(const Vec2& v) const
 }
 bool CircleCollider::isPerpendicularToEdge(const Vec2& v) const { return false; }
 constexpr bool CircleCollider::isCircle() const { return true; }
-uint8_t CircleCollider::edgeIdx(const Vec2& v) const { return 0; }
-uint8_t CircleCollider::pointIdx(const Vec2& v) const { return 0; }
-Vec2 CircleCollider::point(uint8_t idx) const { return {}; }
-int CircleCollider::pointCount() const { return 0; }
+std::pair<Vec2, Vec2> CircleCollider::edge(const Vec2& v) const { return std::pair<Vec2, Vec2>(); }
 std::pair<float, float> CircleCollider::project(const Vec2& axis) const
 {
 	float val = Vec2::dot(axis, this->toWorld({}));
