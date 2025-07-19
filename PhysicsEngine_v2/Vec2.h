@@ -2,7 +2,6 @@
 
 class Vec2
 {
-	friend class Mat22;
 public:
 	static float dot(const Vec2& a, const Vec2& b);
 	static float cross(const Vec2& a, const Vec2& b);
@@ -12,7 +11,7 @@ public:
 	static const Vec2 Y;
 
 public:
-	Vec2() : x(_v[0]), y(_v[1]) {}
+	Vec2() = default;
 	Vec2(float v[2]);
 	Vec2(const Vec2& other);
 	Vec2& operator=(const Vec2& other);
@@ -31,10 +30,8 @@ public:
 	Vec2& operator-=(const Vec2& obj);
 	bool operator==(const Vec2& obj) const;
 
-	float& x;
-	float& y;
-private:
-	float _v[2] = {};
+	float x = 0.0f;
+	float y = 0.0f;
 };
 
 Vec2 operator*(float val, const Vec2& v);

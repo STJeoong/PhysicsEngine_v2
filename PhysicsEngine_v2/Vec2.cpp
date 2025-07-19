@@ -12,23 +12,15 @@ Vec2 Vec2::cross(float z, const Vec2& v) { return { v.y * z * -1, v.x * z }; }
 
 #pragma region public
 Vec2 operator*(float val, const Vec2& v) { return v * val; }
-Vec2::Vec2(float v[2]) : x(_v[0]), y(_v[1])
-{
-	for (int i = 0; i < 2; ++i)
-		_v[i] = v[i];
-}
-Vec2::Vec2(const Vec2& other) : x(_v[0]), y(_v[1])
-{
-	for (int i = 0; i < 2; ++i)
-		_v[i] = other._v[i];
-}
+Vec2::Vec2(float v[2]) : x(v[0]), y(v[1]) {}
+Vec2::Vec2(const Vec2& other) : x(other.x), y(other.y) {}
 Vec2& Vec2::operator=(const Vec2& other)
 {
-	for (int i = 0; i < 2; ++i)
-		_v[i] = other._v[i];
+	x = other.x;
+	y = other.y;
 	return *this;
 }
-Vec2::Vec2(float x, float y) : x(_v[0]), y(_v[1]) { _v[0] = x; _v[1] = y; }
+Vec2::Vec2(float x, float y) : x(x), y(y) {}
 float Vec2::len() const { return std::sqrtf(x * x + y * y); }
 float Vec2::squaredLen() const { return x * x + y * y; }
 void Vec2::normalize() { float length = this->len(); if (length == 0) return; x /= length; y /= length; }
