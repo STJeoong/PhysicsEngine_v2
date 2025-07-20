@@ -7,7 +7,7 @@
 
 #pragma region public
 Object::Object(World* world, const BodyDef& def, const Vec2& pos, float rot)
-	: _world(*world), _type(def.type), _flags(def.flags), _pos(pos), _rot(rot) {}
+	: _world(*world), _type(def.type), _flags(def.flags), _pos(pos), _rot(rot), _oldPos(pos), _oldRot(rot) {}
 Object::~Object()
 {
 	for (Component* comp : _components)
