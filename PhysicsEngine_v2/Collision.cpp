@@ -35,6 +35,19 @@ void Collision::callEvent()
 		}
 		else
 		{
+			for (int i = 0; i < MAX_COLOR; ++i)
+			{
+				int color = (1 << i);
+				if (!(objA._colorSet & color) && !(objB._colorSet & color))
+				{
+					if (objA.type() != BodyType::STATIC)
+						objA._colorSet |= color;
+					if (objB.type() != BodyType::STATIC)
+						objB._colorSet |= color;
+					_color = i;
+					break;
+				}
+			}
 			objA.onCollisionEnter(this, _colliderA, _colliderB);
 			objB.onCollisionEnter(this, _colliderB, _colliderA);
 		}
@@ -57,9 +70,6 @@ void Collision::callEvent()
 }
 void Collision::preSolve(float dt, float hertz)
 {
-	if (_isTrigger)
-		return;
-
 	// Stiffer for dynamic vs static
 	if (_colliderA->attachedObj().type() == BodyType::STATIC || _colliderB->attachedObj().type() == BodyType::STATIC)
 		hertz *= 2.0f;
@@ -101,9 +111,6 @@ void Collision::preSolve(float dt, float hertz)
 }
 void Collision::warmStart()
 {
-	if (_isTrigger)
-		return;
-
 	Object& objA = _colliderA->attachedObj();
 	Object& objB = _colliderB->attachedObj();
 	Vec2 v = _normal * _normalImpulse + _tangent * _tangentImpulse;
@@ -115,9 +122,6 @@ void Collision::warmStart()
 }
 void Collision::update()
 {
-	if (_isTrigger)
-		return;
-
 	Vec2 cA = _colliderA->toWorld({});
 	Vec2 cB = _colliderB->toWorld({});
 	Collider* criteria = _isA ? _colliderA : _colliderB;
@@ -133,8 +137,6 @@ void Collision::update()
 }
 void Collision::solve(float dt, bool useBias)
 {
-	if (_isTrigger)
-		return;
 	static const float MAX_CORRECTION = 3.0f;
 
 	float bias = 0.0f;
@@ -142,10 +144,10 @@ void Collision::solve(float dt, bool useBias)
 	float impulseScale = 0.0f;
 
 	if (_depth < 0.0f)
-		bias = -_depth / dt;
+		bias = _depth / dt;
 	else if (useBias)
 	{
-		bias = -std::min(_massScale * _biasRate * _depth, MAX_CORRECTION);
+		bias = std::min(_massScale * _biasRate * _depth, MAX_CORRECTION);
 		massScale = _massScale;
 		impulseScale = _impulseScale;
 	}
@@ -160,10 +162,10 @@ void Collision::solve(float dt, bool useBias)
 	// Solve tangent constraints first because non-penetration is more important than friction.
 	{
 		Vec2 dv = objB._linearV + Vec2::cross(objB._angularV, _rB) - objA._linearV - Vec2::cross(objA._angularV, _rA);
-		float tLambda = -Vec2::dot(_tangent, dv) * _tangentEffMass;
+		float tLambda = Vec2::dot(_tangent, dv) * _tangentEffMass;
 		float oldImpulse = _tangentImpulse;
 		float maxImpulse = _normalImpulse * _friction;
-		_tangentImpulse = std::clamp(oldImpulse + tLambda, -maxImpulse, maxImpulse);
+		_tangentImpulse = std::clamp(oldImpulse - tLambda, -maxImpulse, maxImpulse);
 		tLambda = _tangentImpulse - oldImpulse;
 
 		Vec2 p = _tangent * tLambda;
@@ -174,23 +176,19 @@ void Collision::solve(float dt, bool useBias)
 	}
 	{
 		Vec2 dv = objB._linearV + Vec2::cross(objB._angularV, _rB) - objA._linearV - Vec2::cross(objA._angularV, _rA);
-		float nLambda = -_normalEffMass * (massScale * Vec2::dot(_normal, dv) + bias) - impulseScale * _normalImpulse;
-		if (nLambda < 0.0f)
-			nLambda = std::max(nLambda, -_normalImpulse);
-		_normalImpulse += nLambda;
+		float nLambda = _normalEffMass * (massScale * Vec2::dot(_normal, dv) - bias) + impulseScale * _normalImpulse;
+		nLambda = std::min(nLambda, _normalImpulse);
+		_normalImpulse -= nLambda;
 
 		Vec2 p = _normal * nLambda;
-		objA._linearV -= invMA * p;
-		objA._angularV -= invIA * Vec2::cross(_rA, p);
-		objB._linearV += invMB * p;
-		objB._angularV += invIB * Vec2::cross(_rB, p);
+		objA._linearV += invMA * p;
+		objA._angularV += invIA * Vec2::cross(_rA, p);
+		objB._linearV -= invMB * p;
+		objB._angularV -= invIB * Vec2::cross(_rB, p);
 	}
 }
 void Collision::applyBounciness()
 {
-	if (_isTrigger)
-		return;
-	
 	Object& objA = _colliderA->attachedObj();
 	Object& objB = _colliderB->attachedObj();
 	float invIA = objA.invI();
@@ -199,16 +197,15 @@ void Collision::applyBounciness()
 	float invMB = objB.invM();
 
 	Vec2 dv = objB._linearV + Vec2::cross(objB._angularV, _rB) - objA._linearV - Vec2::cross(objA._angularV, _rA);
-	float nLambda = -_normalEffMass * (Vec2::dot(_normal, dv) + _bouncinessBias);
-	if (nLambda < 0.0f)
-		nLambda = std::max(nLambda, -_normalImpulse);
-	_normalImpulse += nLambda;
+	float nLambda = _normalEffMass * (Vec2::dot(_normal, dv) + _bouncinessBias);
+	nLambda = std::min(nLambda, _normalImpulse);
+	_normalImpulse -= nLambda;
 
 	Vec2 p = _normal * nLambda;
-	objA._linearV -= invMA * p;
-	objA._angularV -= invIA * Vec2::cross(_rA, p);
-	objB._linearV += invMB * p;
-	objB._angularV += invIB * Vec2::cross(_rB, p);
+	objA._linearV += invMA * p;
+	objA._angularV += invIA * Vec2::cross(_rA, p);
+	objB._linearV -= invMB * p;
+	objB._angularV -= invIB * Vec2::cross(_rB, p);
 }
 bool Collision::narrowPhase()
 {
@@ -480,6 +477,11 @@ void Collision::invalidate()
 	if (!_evtCalled)
 		return;
 
+	if (_color != -1)
+	{
+		objA._colorSet |= ~(1 << _color);
+		objB._colorSet |= ~(1 << _color);
+	}
 	std::erase(colA->_overlapped, colB);
 	std::erase(colB->_overlapped, colA);
 

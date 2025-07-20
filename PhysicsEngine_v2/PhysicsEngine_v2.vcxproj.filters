@@ -24,7 +24,7 @@
     <Filter Include="소스 파일\Body">
       <UniqueIdentifier>{372adf79-8703-4c78-bcca-2314c5af1022}</UniqueIdentifier>
     </Filter>
-    <Filter Include="소스 파일\Math-SIMD">
+    <Filter Include="소스 파일\SIMD">
       <UniqueIdentifier>{325c5b1a-c7be-4378-9391-25c2d1e992c7}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
@@ -75,13 +75,16 @@
       <Filter>소스 파일\World</Filter>
     </ClCompile>
     <ClCompile Include="FloatW.cpp">
-      <Filter>소스 파일\Math-SIMD</Filter>
+      <Filter>소스 파일\SIMD</Filter>
     </ClCompile>
     <ClCompile Include="Vec2W.cpp">
-      <Filter>소스 파일\Math-SIMD</Filter>
+      <Filter>소스 파일\SIMD</Filter>
     </ClCompile>
     <ClCompile Include="Mat22W.cpp">
-      <Filter>소스 파일\Math-SIMD</Filter>
+      <Filter>소스 파일\SIMD</Filter>
+    </ClCompile>
+    <ClCompile Include="CollisionW.cpp">
+      <Filter>소스 파일\SIMD</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -173,16 +176,22 @@
       <Filter>소스 파일\World</Filter>
     </ClInclude>
     <ClInclude Include="FloatW.h">
-      <Filter>소스 파일\Math-SIMD</Filter>
+      <Filter>소스 파일\SIMD</Filter>
     </ClInclude>
     <ClInclude Include="SIMD.h">
-      <Filter>소스 파일\Math-SIMD</Filter>
+      <Filter>소스 파일\SIMD</Filter>
     </ClInclude>
     <ClInclude Include="Vec2W.h">
-      <Filter>소스 파일\Math-SIMD</Filter>
+      <Filter>소스 파일\SIMD</Filter>
     </ClInclude>
     <ClInclude Include="Mat22W.h">
-      <Filter>소스 파일\Math-SIMD</Filter>
+      <Filter>소스 파일\SIMD</Filter>
+    </ClInclude>
+    <ClInclude Include="CollisionW.h">
+      <Filter>소스 파일\SIMD</Filter>
+    </ClInclude>
+    <ClInclude Include="ObjectW.h">
+      <Filter>소스 파일\SIMD</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

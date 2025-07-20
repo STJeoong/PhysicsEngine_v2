@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -120,7 +120,7 @@
     <ClCompile>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;AVX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;AVX;MAX_COLOR=20;WIDE_WIDTH=8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
@@ -137,7 +137,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_CONSOLE;AVX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;SSE;WIDE_WIDTH=4;MAX_COLOR=20;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <PrecompiledHeader>Use</PrecompiledHeader>
@@ -157,6 +157,7 @@
     <ClCompile Include="Collider.cpp" />
     <ClCompile Include="BVH.cpp" />
     <ClCompile Include="Collision.cpp" />
+    <ClCompile Include="CollisionW.cpp" />
     <ClCompile Include="Component.cpp" />
     <ClCompile Include="FloatW.cpp" />
     <ClCompile Include="Island.cpp" />
@@ -183,6 +184,7 @@
     <ClInclude Include="Collider.h" />
     <ClInclude Include="BVH.h" />
     <ClInclude Include="Collision.h" />
+    <ClInclude Include="CollisionW.h" />
     <ClInclude Include="Component.h" />
     <ClInclude Include="FastMaxHeap.h" />
     <ClInclude Include="FastMinHeap.h" />
@@ -197,6 +199,7 @@
     <ClInclude Include="Mat22W.h" />
     <ClInclude Include="Object.h" />
     <ClInclude Include="ObjectPool.h" />
+    <ClInclude Include="ObjectW.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="SIMD.h" />
     <ClInclude Include="TJP.h" />

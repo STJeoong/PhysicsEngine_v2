@@ -98,15 +98,13 @@ void World::updateCollisions()
 	{
 		auto& island = *it;
 		std::vector<Collision>& collisions = island->_collisions;
-		int before = collisions.size();
-		std::erase_if(collisions, [](auto& c)
+		int cnt = std::erase_if(collisions, [](auto& c)
 			{
 				if (!c.isInvalid())
 					c.callEvent();
 				return c.isInvalid();
 			});
-		int after = collisions.size();
-		if (!island->_isInvalid && before != after)
+		if (!island->_isInvalid && cnt > 0)
 		{
 			island->_maySplit = true;
 			_splitIsland.push({ (int)island->_objs.size(), island->_id, island });

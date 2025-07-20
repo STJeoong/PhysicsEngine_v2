@@ -10,5 +10,5 @@ TODO
 - Object, Collision은 랜덤 접근 없는거 같은데 std::vector보다 std::list를 사용할까? => 그럼 예약받아서 삭제하지 않고? => obj == nullptr 처리 필요없어?
 
 
-
 - Object, Collision 삭제를 예약으로 한 이유 => foreach를 도는 도중에 이벤트 함수에서 Object, Collision을 삭제할 수 있기 때문에
+- Mat22는 float m[2][2]로 가지고 있는 것보다 cos, sin 값으로 가지고 있는 게 훨씬 빠르다.

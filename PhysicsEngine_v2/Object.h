@@ -13,6 +13,7 @@ class Collision;
 class Object
 {
 	friend class Collision;
+	friend class CollisionW;
 	friend class World;
 	friend class Island;
 public:
@@ -55,6 +56,7 @@ private:
 	std::vector<Component*> _components;
 	std::vector<Collider*> _colliders;
 
+	uint32_t _colorSet = 0;
 	BodyType _type = BodyType::STATIC;
 	bool _awake = true;
 	uint8_t _flags = 0;

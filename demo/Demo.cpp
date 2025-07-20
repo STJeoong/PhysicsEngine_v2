@@ -115,7 +115,7 @@ void demo1()
     {
         BodyDef def = {};
         def.type = BodyType::DYNAMIC;
-        obj5 = world->instantiate<Object>(def, Vec2{ 425.0f, 305.5f }, 0.0f);
+        obj5 = world->instantiate<Object>(def, Vec2{ 425.0f, 300.5f }, 0.0f);
         obj5->linearV({ -2.0f,0.0f });
     }
     {

@@ -1,8 +1,7 @@
 #include "pch.h"
 #include "Island.h"
 #include "Object.h"
-#include <iostream>
-#include <format>
+#include "CollisionW.h"
 #pragma region public
 void Island::update(const Vec2& gravity, float dt, int subStep)
 {
@@ -12,27 +11,64 @@ void Island::update(const Vec2& gravity, float dt, int subStep)
 	for (auto& c : _collisions)
 		if (!c.isInvalid())
 			c.preSolve(dt, contactHertz);
+	this->groupByColor(dt, contactHertz);
+
 	for (int i = 0; i < subStep; ++i)
 	{
 		this->integrateVelocity(gravity, dt);
-		for (auto& c : _collisions)
-			if (!c.isInvalid())
-				c.warmStart();
-		for (auto& c : _collisions)
-			if (!c.isInvalid())
-				c.solve(dt, true);
+
+		// warm start
+		for (int i = 0; i < MAX_COLOR; ++i)
+			if (!_color[i].empty())
+				for (auto& c : _color[i])
+					c.warmStart();
+		for (auto& c : _overflows)
+			if (!c->isInvalid())
+				c->warmStart();
+
+		// solve
+		for (int i = 0; i < MAX_COLOR; ++i)
+			if (!_color[i].empty())
+				for (auto& c : _color[i])
+					c.solve(dt, true);
+		for (auto& c : _overflows)
+			if (!c->isInvalid())
+				c->solve(dt, true);
+
+
 		this->integratePosition(dt);
-		for (auto& c : _collisions)
-			if (!c.isInvalid())
-				c.update();
+
+		// update information
+		for (int i = 0; i < MAX_COLOR; ++i)
+			if (!_color[i].empty())
+				for (auto& c : _color[i])
+					c.update();
+		for (auto& c : _overflows)
+			if (!c->isInvalid())
+				c->update();
+
 		// relaxation
-		for (auto& c : _collisions)
-			if (!c.isInvalid())
-				c.solve(dt, false);
-		for (auto& c : _collisions)
-			if (!c.isInvalid())
-				c.applyBounciness();
+		for (int i = 0; i < MAX_COLOR; ++i)
+			if (!_color[i].empty())
+				for (auto& c : _color[i])
+					c.solve(dt, false);
+		for (auto& c : _overflows)
+			if (!c->isInvalid())
+				c->solve(dt, false);
+
+		// apply bounciness
+		for (int i = 0; i < MAX_COLOR; ++i)
+			if (!_color[i].empty())
+				for (auto& c : _color[i])
+					c.applyBounciness();
+		for (auto& c : _overflows)
+			if (!c->isInvalid())
+				c->applyBounciness();
 	}
+	for (int i = 0; i < MAX_COLOR; ++i)
+		if (!_color[i].empty())
+			for (auto& c : _color[i])
+				c.storeImpulse();
 }
 #pragma endregion
 
@@ -60,5 +96,26 @@ void Island::integratePosition(float dt)
 		obj->_pos += obj->_linearV * dt;
 		obj->_rot += obj->_angularV * dt;
 	}
+}
+void Island::groupByColor(float dt, float hertz)
+{
+	for (int i = 0; i < MAX_COLOR; ++i)
+		_color[i].clear();
+	_overflows.clear();
+	
+
+	for (auto& c : _collisions)
+		if (!c.isInvalid())
+		{
+			if (c._color == -1)
+				_overflows.push_back(&c);
+			else
+			{
+				std::vector<CollisionW>& colorGraph = _color[c._color];
+				if (colorGraph.empty() || (colorGraph.end() - 1)->full())
+					colorGraph.push_back({});
+				(colorGraph.end() - 1)->push(c, dt, hertz);
+			}
+		}
 }
 #pragma endregion

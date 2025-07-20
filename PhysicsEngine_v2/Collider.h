@@ -24,6 +24,7 @@ public:
 	float mass() const { return _mass; }
 	float inertia() const { return _inertia; }
 	const std::vector<Collider*>& overlapped() const { return _overlapped; }
+	const Vec2& offset() const { return _offset; }
 	Vec2 toLocal(const Vec2& p) const;
 	Vec2 toWorld(const Vec2& p) const;
 	virtual Vec2 supportPoint(const Vec2& v) const = 0;

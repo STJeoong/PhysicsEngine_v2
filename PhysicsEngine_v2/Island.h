@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 #include "Collision.h"
+#include "CollisionW.h"
 
 class Object;
 class Island
@@ -11,11 +12,15 @@ public:
 private:
 	void integrateVelocity(const Vec2& gravity, float dt);
 	void integratePosition(float dt);
+	void groupByColor(float dt, float hertz);
 
 	int _id = -1;
 	bool _isInvalid = false;
-	std::vector<Object*> _objs;
-	std::vector<Collision> _collisions;
 	bool _maySplit = false;
 	bool _split = false;
+
+	std::vector<Object*> _objs;
+	std::vector<Collision> _collisions;
+	std::vector<CollisionW> _color[MAX_COLOR];
+	std::vector<Collision*> _overflows;
 };
