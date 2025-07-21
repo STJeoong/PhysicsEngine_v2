@@ -19,11 +19,13 @@ CircleCollider::CircleCollider(Object* obj, const CircleDef& def) : Collider(obj
 	_mass = _density * PI * _radius * _radius;
 	_inertia = _mass * _radius * _radius * 0.5f;
 }
-Vec2 CircleCollider::supportPoint(const Vec2& v) const
+Vec2 CircleCollider::supportPoint(const Vec2& v, bool useMargin) const
 {
 	Vec2 center = this->toWorld({});
 	Vec2 normalV = v.normalized();
 
+	if (useMargin)
+		return center + normalV * (_radius + MARGIN);
 	return center + normalV * _radius;
 }
 bool CircleCollider::isPerpendicularToEdge(const Vec2& v) const { return false; }

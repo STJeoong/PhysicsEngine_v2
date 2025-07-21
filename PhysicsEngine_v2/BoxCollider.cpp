@@ -24,10 +24,11 @@ BoxCollider::BoxCollider(Object* obj, const BoxDef& def) : Collider(obj)
 	_mass = _density * fullSize.x * fullSize.y;
 	_inertia = _mass * fullSize.squaredLen() / 12.0f;
 }
-Vec2 BoxCollider::supportPoint(const Vec2& v) const
+Vec2 BoxCollider::supportPoint(const Vec2& v, bool useMargin) const
 {
 	float maxVal = Vec2::dot(v, _points[0]);
 	int maxIdx = 0;
+
 	for (int i = 1; i < 4; ++i)
 	{
 		float val = Vec2::dot(v, _points[i]);
@@ -37,6 +38,8 @@ Vec2 BoxCollider::supportPoint(const Vec2& v) const
 			maxIdx = i;
 		}
 	}
+	if (useMargin)
+		return _marginPoints[maxIdx];
 	return _points[maxIdx];
 }
 bool BoxCollider::isPerpendicularToEdge(const Vec2& v) const
@@ -92,13 +95,17 @@ void BoxCollider::update()
 {
 	// update points
 	Mat22 rot(_attachedObj.rot()); // TODO : rot을 애초에 Mat22로 가지고 있을까?
+	static const Vec2 margin[4] = { {MARGIN, MARGIN}, {MARGIN, -MARGIN}, {-MARGIN, -MARGIN}, {-MARGIN, MARGIN} };
 
 	_points[0] = _offset + _halfSize;
 	_points[1] = _offset + Vec2(_halfSize.x, -_halfSize.y);
 	_points[2] = _offset + _halfSize * -1.0f;
 	_points[3] = _offset + Vec2(-_halfSize.x, _halfSize.y);
 	for (int i = 0; i < 4; ++i)
+	{
 		_points[i] = _attachedObj.pos() + rot * _points[i];
+		_marginPoints[i] = _points[i] + rot * margin[i];
+	}
 
 	// update AABB
 	Vec2 lo = _points[0], hi = _points[0];

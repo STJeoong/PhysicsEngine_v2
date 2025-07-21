@@ -27,7 +27,7 @@ public:
 	const Vec2& offset() const { return _offset; }
 	Vec2 toLocal(const Vec2& p) const;
 	Vec2 toWorld(const Vec2& p) const;
-	virtual Vec2 supportPoint(const Vec2& v) const = 0;
+	virtual Vec2 supportPoint(const Vec2& v, bool useMargin) const = 0;
 	virtual bool isPerpendicularToEdge(const Vec2& v) const = 0;
 	virtual constexpr bool isCircle() const = 0;
 	virtual std::pair<Vec2, Vec2> edge(const Vec2& v) const = 0;

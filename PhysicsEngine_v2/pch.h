@@ -26,3 +26,4 @@
 #define PI 3.14159265359f
 #define EPSILON 0.0001f
 #define SQR_EPSILON 0.00000001f
+#define MARGIN 0.001f

@@ -6,7 +6,7 @@ class CircleCollider : public Collider
 public:
 	CircleCollider(Object* obj, const CircleDef& def);
 	// Collider을(를) 통해 상속됨
-	virtual Vec2 supportPoint(const Vec2& v) const override;
+	virtual Vec2 supportPoint(const Vec2& v, bool useMargin) const override;
 	virtual bool isPerpendicularToEdge(const Vec2& v) const override; // not used function
 	virtual constexpr bool isCircle() const override;
 	virtual std::pair<Vec2, Vec2> edge(const Vec2& v) const override; // not used function

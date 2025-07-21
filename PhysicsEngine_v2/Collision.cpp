@@ -229,8 +229,8 @@ bool Collision::narrowPhase()
 	if (isCircleA && isCircleB)
 	{
 		Vec2 dir = _colliderB->toWorld({}) - _colliderA->toWorld({});
-		Vec2 pA = _colliderA->supportPoint(dir);
-		Vec2 pB = _colliderB->supportPoint(dir * -1.0f);
+		Vec2 pA = _colliderA->supportPoint(dir, true);
+		Vec2 pB = _colliderB->supportPoint(dir * -1.0f, true);
 		float depth = Vec2::dot(dir, pA - pB);
 		if (depth < 0.0f)
 			return false;
@@ -252,7 +252,7 @@ bool Collision::narrowPhase()
 		bool isEdgeB = _colliderB->isPerpendicularToEdge(normal);
 
 		if ((isCircleA && !isEdgeB) || (isCircleB && !isEdgeA)) // circle & point
-			this->circleCircle(normal, _colliderA->supportPoint(normal), _colliderB->supportPoint(normal * -1.0f));
+			this->circleCircle(normal, _colliderA->supportPoint(normal, false), _colliderB->supportPoint(normal * -1.0f, false));
 		else if ((isCircleA && isEdgeB) || (isCircleB && isEdgeA)) // circle & edge
 			this->circleEdge(normal);
 		else if (!this->polygonPolygon(normal, isEdgeA))
@@ -267,19 +267,19 @@ bool Collision::gjk(FastVector<Vec2>& points)
 {
 	Vec2 supportVec = { 1.0f,0.0f };
 
-	points.push_back(_colliderA->supportPoint(supportVec) - _colliderB->supportPoint(supportVec * -1));
+	points.push_back(_colliderA->supportPoint(supportVec, true) - _colliderB->supportPoint(supportVec * -1, true));
 	supportVec = points[0] * -1;
 	if (supportVec.x == 0.0f && supportVec.y == 0.0f)
 		return true;
 
-	points.push_back(_colliderA->supportPoint(supportVec) - _colliderB->supportPoint(supportVec * -1));
+	points.push_back(_colliderA->supportPoint(supportVec, true) - _colliderB->supportPoint(supportVec * -1, true));
 	if (Vec2::dot(supportVec, points[1]) < 0.0f)
 		return false;
 	supportVec = Vec2::cross(Vec2::cross(points[1] - points[0], supportVec), points[1] - points[0]);
 	if (supportVec.x == 0.0f && supportVec.y == 0.0f)
 		return true;
 
-	points.push_back(_colliderA->supportPoint(supportVec) - _colliderB->supportPoint(supportVec * -1));
+	points.push_back(_colliderA->supportPoint(supportVec, true) - _colliderB->supportPoint(supportVec * -1, true));
 	while (true)
 	{
 		if (Vec2::dot(supportVec, points[2]) < 0.0f)
@@ -292,7 +292,7 @@ bool Collision::gjk(FastVector<Vec2>& points)
 		{
 			supportVec = v;
 			points[0] = points[2];
-			points[2] = _colliderA->supportPoint(supportVec) - _colliderB->supportPoint(supportVec * -1.0f);
+			points[2] = _colliderA->supportPoint(supportVec, true) - _colliderB->supportPoint(supportVec * -1.0f, true);
 			if (points[2] == points[0] || points[2] == points[1])
 				return false;
 			continue;
@@ -302,7 +302,7 @@ bool Collision::gjk(FastVector<Vec2>& points)
 		{
 			supportVec = v;
 			points[1] = points[2];
-			points[2] = _colliderA->supportPoint(supportVec) - _colliderB->supportPoint(supportVec * -1.0f);
+			points[2] = _colliderA->supportPoint(supportVec, true) - _colliderB->supportPoint(supportVec * -1.0f, true);
 			if (points[2] == points[0] || points[2] == points[1])
 				return false;
 			continue;
@@ -340,7 +340,7 @@ Vec2 Collision::epa(FastVector<Vec2>& points)
 			supportVec = Vec2::cross(Vec2::cross(AO, AB), AB);
 		}
 
-		Vec2 p = _colliderA->supportPoint(supportVec) - _colliderB->supportPoint(supportVec * -1);
+		Vec2 p = _colliderA->supportPoint(supportVec, true) - _colliderB->supportPoint(supportVec * -1, true);
 		Line line(points[iA], points[iB]);
 		if (points[iA] == p || points[iB] == p || line.isPointOnTheLine(p))
 			break;
@@ -378,7 +378,7 @@ void Collision::circleEdge(const Vec2& normal)
 		auto [p1, p2] = _colliderB->edge(normal * -1.0f);
 		Line line(p1, p2);
 
-		pA = _colliderA->supportPoint(normal);
+		pA = _colliderA->supportPoint(normal, false);
 		pB = line.project(pA);
 		_localNormal = Mat22(-_colliderB->attachedObj().rot()) * normal;
 		_isA = false;
@@ -388,7 +388,7 @@ void Collision::circleEdge(const Vec2& normal)
 		auto [p1, p2] = _colliderA->edge(normal);
 		Line line(p1, p2);
 
-		pB = _colliderB->supportPoint(normal * -1.0f);
+		pB = _colliderB->supportPoint(normal * -1.0f, false);
 		pA = line.project(pB);
 		_localNormal = Mat22(-_colliderA->attachedObj().rot()) * normal;
 		_isA = true;
@@ -429,7 +429,7 @@ bool Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 		Line incLine(inc[0], inc[1]);
 		
 		for (int j = 0; j < 2; ++j)
-			if (nLine.isAbove(inc[j]))
+			if (nLine.isAbove(inc[j], 0.0f))
 				inc[j] = Line::crossing(nLine, incLine);
 	}
 	// remove points above reference face
@@ -438,7 +438,7 @@ bool Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 		int cnt = 0;
 
 		for (int i = 0; i < 2; ++i)
-			if (!line.isAbove(inc[i]))
+			if (!line.isAbove(inc[i], MARGIN))
 			{
 				if (isEdgeA)
 				{
@@ -505,7 +505,7 @@ void Collision::fill(FastVector<Vec2>& points)
 	for (int i = 0; i < 7; ++i)
 	{
 		bool valid = true;
-		Vec2 p = _colliderA->supportPoint(v[i]) - _colliderB->supportPoint(v[i] * -1);
+		Vec2 p = _colliderA->supportPoint(v[i], true) - _colliderB->supportPoint(v[i] * -1, true);
 		for (int j = 0; j < points.size(); ++j)
 			if (points[j] == p)
 			{

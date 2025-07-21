@@ -7,7 +7,7 @@ class BoxCollider : public Collider
 public:
 	BoxCollider(Object* obj, const BoxDef& def);
 	// Collider을(를) 통해 상속됨
-	virtual Vec2 supportPoint(const Vec2& v) const override;
+	virtual Vec2 supportPoint(const Vec2& v, bool useMargin) const override;
 	virtual bool isPerpendicularToEdge(const Vec2& v) const override;
 	virtual constexpr bool isCircle() const override;
 	virtual std::pair<Vec2, Vec2> edge(const Vec2& v) const override;
@@ -17,6 +17,7 @@ private:
 
 	Vec2 _halfSize = {};
 	Vec2 _points[4];
+	Vec2 _marginPoints[4];
 };
 
 // points는 시계방향

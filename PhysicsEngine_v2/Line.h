@@ -14,7 +14,7 @@ public:
 	bool isPointOnTheLine(const Vec2& p) const;
 	Vec2 project(const Vec2& p) const;
 	Line normalLine(const Vec2& p) const;
-	bool isAbove(const Vec2& p) const;
+	bool isAbove(const Vec2& p, float tolerance) const;
 private:
 	Vec2 _pass;
 	float _a{};
