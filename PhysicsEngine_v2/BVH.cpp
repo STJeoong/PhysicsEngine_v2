@@ -111,7 +111,7 @@ void BVH::removeLeaf(BVHNode* leaf)
     if (leaf == _root)
     {
         _root = nullptr;
-        return;
+        return; 
     }
 
     BVHNode* parent = leaf->_parent;
@@ -122,6 +122,7 @@ void BVH::removeLeaf(BVHNode* leaf)
     else
         sibling = parent->_left;
     sibling->_parent = grandParent;
+    _pool.release(parent);
 
     if (grandParent == nullptr)
     {

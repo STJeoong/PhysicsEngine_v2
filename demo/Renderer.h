@@ -17,6 +17,7 @@
 class Renderer : public Component
 {
 public:
+    ~Renderer() { delete _shape; }
     Renderer(Object* obj, sf::Shape* shape, const Vec2& origin) : Component(obj), _shape(shape)
     {
         _shape->setOrigin({ origin.x, origin.y });
