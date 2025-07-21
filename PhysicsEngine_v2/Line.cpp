@@ -40,7 +40,7 @@ Line Line::normalLine(const Vec2& p) const
 {
     return Line(p, p + Vec2(_a, _b));
 }
-bool Line::isAbove(const Vec2& p, float tolerance) const
+bool Line::isAbove(const Vec2& p) const
 {
-    return _a * p.x + _b * p.y + _c > tolerance;
+    return _a * p.x + _b * p.y + _c > 0.0f;
 }

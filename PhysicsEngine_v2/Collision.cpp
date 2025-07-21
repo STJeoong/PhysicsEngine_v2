@@ -429,7 +429,7 @@ bool Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 		Line incLine(inc[0], inc[1]);
 		
 		for (int j = 0; j < 2; ++j)
-			if (nLine.isAbove(inc[j], 0.0f))
+			if (nLine.isAbove(inc[j]))
 				inc[j] = Line::crossing(nLine, incLine);
 	}
 	// remove points above reference face
@@ -438,7 +438,8 @@ bool Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 		int cnt = 0;
 
 		for (int i = 0; i < 2; ++i)
-			if (!line.isAbove(inc[i], MARGIN))
+		{
+			if (!line.isAbove(inc[i]) || line.squaredDistanceFrom(inc[i]) < (MARGIN * MARGIN * 5.0f))
 			{
 				if (isEdgeA)
 				{
@@ -452,6 +453,7 @@ bool Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 				}
 				++cnt;
 			}
+		}
 		if (cnt == 0)
 			return false;
 		pA /= static_cast<float>(cnt);
