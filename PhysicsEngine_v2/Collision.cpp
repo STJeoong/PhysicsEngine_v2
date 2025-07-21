@@ -472,6 +472,7 @@ void Collision::invalidate()
 	Collider* colB = _colliderB;
 	Object& objA = colA->attachedObj();
 	Object& objB = colB->attachedObj();
+	Collision tmp = *this;
 
 	_colliderA = _colliderB = nullptr;
 	if (!_evtCalled)
@@ -492,8 +493,8 @@ void Collision::invalidate()
 	}
 	else
 	{
-		objA.onCollisionExit(this, colA, colB);
-		objB.onCollisionExit(this, colB, colA);
+		objA.onCollisionExit(&tmp, colA, colB);
+		objB.onCollisionExit(&tmp, colB, colA);
 	}
 }
 void Collision::fill(FastVector<Vec2>& points)

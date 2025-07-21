@@ -56,6 +56,7 @@ void demo1()
         def.bouncinessThreshold = 0.4f;
         obj->addCollider<BoxCollider>(def);
         Renderer* r = obj->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+        obj->addComponent<ContactDebug>();
         sf::Color c = sf::Color::Red;
         c.a = 130;
         r->fillColor(c);
@@ -73,6 +74,7 @@ void demo1()
         def.bouncinessThreshold = 0.4f;
         obj2->addCollider<BoxCollider>(def);
         Renderer* r = obj2->addComponent<Renderer>(new sf::RectangleShape({ def.halfSize.x * 2, def.halfSize.y * 2 }), def.halfSize);
+        obj2->addComponent<ContactDebug>();
         sf::Color c = sf::Color::Red;
         c.a = 130;
         r->fillColor(c);
@@ -89,6 +91,7 @@ void demo1()
         def.radius = 1.0f;
         def.bouncinessThreshold = 0.4f;
         obj3->addCollider<CircleCollider>(def);
+        obj3->addComponent<ContactDebug>();
         Renderer* r = obj3->addComponent<Renderer>(new sf::CircleShape(1.0f), Vec2(def.radius, def.radius));
         sf::Color c = sf::Color::Red;
         c.a = 130;
@@ -106,6 +109,7 @@ void demo1()
         def.radius = 1.0f;
         def.bouncinessThreshold = 0.4f;
         obj4->addCollider<CircleCollider>(def);
+        obj4->addComponent<ContactDebug>();
         Renderer* r = obj4->addComponent<Renderer>(new sf::CircleShape(1.0f), Vec2(def.radius, def.radius));
         sf::Color c = sf::Color::Red;
         c.a = 130;
@@ -123,6 +127,7 @@ void demo1()
         def.radius = 1.0f;
         def.bouncinessThreshold = 0.4f;
         obj5->addCollider<CircleCollider>(def);
+        obj5->addComponent<ContactDebug>();
         Renderer* r = obj5->addComponent<Renderer>(new sf::CircleShape(1.0f), Vec2(def.radius, def.radius));
         sf::Color c = sf::Color::Red;
         c.a = 130;

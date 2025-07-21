@@ -20,6 +20,10 @@ public:
 	Collision() = default;
 	Collision(Collider* colliderA, Collider* colliderB);
 	bool isInvalid() const { return _colliderA == nullptr || _colliderB == nullptr; }
+	Collider* colliderA() const { return _colliderA; }
+	Collider* colliderB() const { return _colliderB; }
+	const Vec2& localPA() const { return _localPA; }
+	const Vec2& localPB() const { return _localPB; }
 private:
 	void callEvent();
 	void preSolve(float dt, float hertz); // compute values
