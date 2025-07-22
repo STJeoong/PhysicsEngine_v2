@@ -75,9 +75,26 @@ void World::updateCollisions()
 	{
 		ZoneScopedN("broad-phase");
 		_newPairs.clear();
-		_bvh.makeCandidates(_queryNodes, _newPairs);
-		_queryNodes.clear();
+		std::lock_guard<std::mutex> lock(_jobMtx);
+		for (int i = 0; i < _threadCnt; ++i)
+			_jobs.push([this, i]()
+				{
+					std::span<BVHNode*> s(_queryNodes);
+					size_t cnt = (_queryNodes.size() / _threadCnt);
+					size_t offset = cnt * i;
+					if (i == _threadCnt - 1)
+						this->broadPhase(s.subspan(offset));
+					else
+						this->broadPhase(s.subspan(offset, cnt));
+				});
+		_cnt = _threadCnt;
+		_jobCV.notify_all();
 	}
+	{
+		std::unique_lock<std::mutex> lock(_cntMtx);
+		_cntCV.wait(lock, [this]() { return _cnt == 0; });
+	}
+	_queryNodes.clear();
 
 	{
 		ZoneScopedN("prepare narrow-phase");
@@ -305,6 +322,14 @@ void World::tMain()
 				_cntCV.notify_one();
 		}
 	}
+}
+void World::broadPhase(const std::span<BVHNode*>& queryNodes)
+{
+	auto& candidates = _bvh.makeCandidates(queryNodes);
+
+	std::lock_guard<std::mutex> lock(_npMtx);
+	for (auto& c : candidates)
+		_newPairs.push_back(c);
 }
 void World::narrowPhase(int idx)
 {

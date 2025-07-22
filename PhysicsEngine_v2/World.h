@@ -6,6 +6,7 @@
 #include <tuple>
 #include <mutex>
 #include <functional>
+#include <span>
 #include "Vec2.h"
 #include "FastVector.h"
 #include "FastQueue.h"
@@ -17,6 +18,7 @@
 #include "TJPBodyEnums.h"
 class Object;
 class Collider;
+class BVHNode;
 class World
 {
 	friend class Object;
@@ -36,6 +38,7 @@ private:
 	void remove(Collider* collider);
 	void move(Collider* collider);
 	void tMain();
+	void broadPhase(const std::span<BVHNode*>& queryNodes);
 	void narrowPhase(int idx);
 	void simulateIsland(Island* island, const Vec2& gravity, float dt, int subStep);
 
@@ -43,6 +46,7 @@ private:
 	std::vector<Object*> _objs;
 	std::vector<BVHNode*> _queryNodes;
 	FastVector<std::pair<BVHNode*, BVHNode*>> _newPairs;
+	std::mutex _npMtx; // mutex for new pairs
 	FastVector<int> _cSum; // ´©ÀûÇÕ
 
 	int _islandID = -1; // TODO : overflow?

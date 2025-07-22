@@ -36,23 +36,27 @@ void BVH::move(Collider* collider)
     this->removeLeaf(node);
     this->insertLeaf(node);
 }
-void BVH::makeCandidates(const std::vector<BVHNode*>& queryNodes, FastVector<std::pair<BVHNode*, BVHNode*>>& candidates)
+const FastVector<std::pair<BVHNode*, BVHNode*>>& BVH::makeCandidates(const std::span<BVHNode*>& queryNodes)
 {
+    thread_local FastVector<std::pair<BVHNode*, BVHNode*>> candidates;
+    thread_local FastStack<BVHNode*> stk;
+
+    candidates.clear();
     for (BVHNode* queryNode : queryNodes)
     {
         const AABB& queryAABB = queryNode->_aabb;
-        _stk.clear();
-        _stk.push(_root);
-        while (!_stk.empty())
+        stk.clear();
+        stk.push(_root);
+        while (!stk.empty())
         {
-            BVHNode* node = _stk.top();
-            _stk.pop();
+            BVHNode* node = stk.top();
+            stk.pop();
             if (!queryAABB.overlaps(node->_aabb)) continue;
             if (queryNode == node) continue;
             if (!node->isLeaf())
             {
-                _stk.push(node->_left);
-                _stk.push(node->_right);
+                stk.push(node->_left);
+                stk.push(node->_right);
                 continue;
             }
             Collider* colliderA = node->collider();
@@ -70,6 +74,7 @@ void BVH::makeCandidates(const std::vector<BVHNode*>& queryNodes, FastVector<std
     }
     for (BVHNode* queryNode : queryNodes)
         queryNode->_moved = false;
+    return candidates;
 }
 #pragma endregion
 
