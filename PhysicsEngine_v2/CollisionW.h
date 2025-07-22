@@ -9,6 +9,7 @@ class CollisionW
 {
 	friend class Island;
 public:
+	bool empty() const { return _size == 0; }
 	bool full() const { return _size == WIDE_WIDTH; }
 	void push(Collision& c, float dt, float hertz);
 	void warmStart();

@@ -21,6 +21,7 @@ private:
 
 	std::vector<Object*> _objs;
 	std::vector<Collision> _collisions;
-	std::vector<CollisionW> _color[MAX_COLOR];
+	std::vector<CollisionW> _collisionWs;
+	CollisionW _tmpCW[MAX_COLOR];
 	std::vector<Collision*> _overflows;
 };

@@ -9,104 +9,71 @@ void Island::update(const Vec2& gravity, float dt, int subStep)
 	static const float MAX_CONTACT_HERTZ = 30.0f;
 	float contactHertz = std::min(MAX_CONTACT_HERTZ, 0.125f / dt);
 
-	//for (auto& c : _collisions)
-	//	if (!c.isInvalid())
-	//		c.preSolve(dt, contactHertz);
-	//for (int i = 0; i < subStep; ++i)
-	//{
-	//	this->integrateVelocity(gravity, dt);
-	//	for (auto& c : _collisions)
-	//		if (!c.isInvalid())
-	//			c.warmStart();
-	//	for (auto& c : _collisions)
-	//		if (!c.isInvalid())
-	//			c.solve(dt, true);
-	//	this->integratePosition(dt);
-	//	for (auto& c : _collisions)
-	//		if (!c.isInvalid())
-	//			c.update();
-	//	// relaxation
-	//	for (auto& c : _collisions)
-	//		if (!c.isInvalid())
-	//			c.solve(dt, false);
-	//	for (auto& c : _collisions)
-	//		if (!c.isInvalid())
-	//			c.applyBounciness();
-	//}
-	//return;
-
-	for (auto& c : _collisions)
-		if (!c.isInvalid())
-			c.preSolve(dt, contactHertz);
+	{
+		ZoneScopedN("presolve");
+		for (auto& c : _collisions)
+			if (!c.isInvalid())
+				c.preSolve(dt, contactHertz);
+	}
 	this->groupByColor(dt, contactHertz);
-
+	
 	for (int i = 0; i < subStep; ++i)
 	{
 		{
 			ZoneScopedN("integrate velocity");
 			this->integrateVelocity(gravity, dt);
 		}
+		// warm start
 		{
 			ZoneScopedN("warm start");
-			// warm start
-			for (int i = 0; i < MAX_COLOR; ++i)
-				if (!_color[i].empty())
-					for (auto& c : _color[i])
-						c.warmStart();
+			for (auto& c : _collisionWs)
+				c.warmStart();
 		}
 		for (auto& c : _overflows)
 			if (!c->isInvalid())
 				c->warmStart();
-
+	
+		// solve
 		{
 			ZoneScopedN("solve");
-			// solve
-			for (int i = 0; i < MAX_COLOR; ++i)
-				if (!_color[i].empty())
-					for (auto& c : _color[i])
-						c.solve(dt, true);
+			for (auto& c : _collisionWs)
+				c.solve(dt, true);
 		}
 		for (auto& c : _overflows)
 			if (!c->isInvalid())
 				c->solve(dt, true);
-
-
+	
+	
 		{
 			ZoneScopedN("integrate position");
 			this->integratePosition(dt);
 		}
-
+	
+		// update information
 		{
 			ZoneScopedN("update information");
-			// update information
-			for (int i = 0; i < MAX_COLOR; ++i)
-				if (!_color[i].empty())
-					for (auto& c : _color[i])
-						c.update();
+			for (auto& c : _collisionWs)
+				c.update();
 		}
 		for (auto& c : _overflows)
 			if (!c->isInvalid())
 				c->update();
-
+	
+		// relaxation
 		{
 			ZoneScopedN("relaxation");
-			// relaxation
-			for (int i = 0; i < MAX_COLOR; ++i)
-				if (!_color[i].empty())
-					for (auto& c : _color[i])
-						c.solve(dt, false);
+			for (auto& c : _collisionWs)
+				c.solve(dt, false);
 		}
 		for (auto& c : _overflows)
 			if (!c->isInvalid())
 				c->solve(dt, false);
-
+	
+		// apply bounciness
 		{
 			ZoneScopedN("apply bounciness");
-			// apply bounciness
-			for (int i = 0; i < MAX_COLOR; ++i)
-				if (!_color[i].empty())
-					for (auto& c : _color[i])
-						c.applyBounciness();
+			for (auto& c : _collisionWs)
+				c.applyBounciness();
 		}
 		for (auto& c : _overflows)
 			if (!c->isInvalid())
@@ -114,10 +81,8 @@ void Island::update(const Vec2& gravity, float dt, int subStep)
 	}
 	{
 		ZoneScopedN("store impulse");
-		for (int i = 0; i < MAX_COLOR; ++i)
-			if (!_color[i].empty())
-				for (auto& c : _color[i])
-					c.storeImpulse();
+		for (auto& c : _collisionWs)
+			c.storeImpulse();
 	}
 }
 #pragma endregion
@@ -151,7 +116,9 @@ void Island::groupByColor(float dt, float hertz)
 {
 	ZoneScoped;
 	for (int i = 0; i < MAX_COLOR; ++i)
-		_color[i].clear();
+		_tmpCW[i] = {};
+	_collisionWs.clear();
+	_collisionWs.reserve(_collisions.size() / WIDE_WIDTH + WIDE_WIDTH);
 	_overflows.clear();
 	
 
@@ -162,11 +129,17 @@ void Island::groupByColor(float dt, float hertz)
 				_overflows.push_back(&c);
 			else
 			{
-				std::vector<CollisionW>& colorGraph = _color[c._color];
-				if (colorGraph.empty() || (colorGraph.end() - 1)->full())
-					colorGraph.push_back({});
-				(colorGraph.end() - 1)->push(c, dt, hertz);
+				int8_t color = c._color;
+				if (_tmpCW[color].full())
+				{
+					_collisionWs.push_back(_tmpCW[color]);
+					_tmpCW[color] = {};
+				}
+				_tmpCW[color].push(c, dt, hertz);
 			}
 		}
+	for (int i = 0; i < MAX_COLOR; ++i)
+		if (!_tmpCW[i].empty())
+			_collisionWs.push_back(_tmpCW[i]);
 }
 #pragma endregion
