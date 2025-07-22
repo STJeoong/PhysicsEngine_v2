@@ -439,7 +439,7 @@ bool Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 
 		for (int i = 0; i < 2; ++i)
 		{
-			if (!line.isAbove(inc[i]) || line.squaredDistanceFrom(inc[i]) < (MARGIN * MARGIN * 5.0f))
+			if (!line.isAbove(inc[i]) || line.squaredDistanceFrom(inc[i]) < (MARGIN * MARGIN * 4.0f))
 			{
 				if (isEdgeA)
 				{
@@ -482,8 +482,8 @@ void Collision::invalidate()
 
 	if (_color != -1)
 	{
-		objA._colorSet |= ~(1 << _color);
-		objB._colorSet |= ~(1 << _color);
+		objA._colorSet &= ~(1 << _color);
+		objB._colorSet &= ~(1 << _color);
 	}
 	std::erase(colA->_overlapped, colB);
 	std::erase(colB->_overlapped, colA);

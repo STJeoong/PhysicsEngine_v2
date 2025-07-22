@@ -27,6 +27,9 @@
     <Filter Include="소스 파일\SIMD">
       <UniqueIdentifier>{325c5b1a-c7be-4378-9391-25c2d1e992c7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="소스 파일\third-party">
+      <UniqueIdentifier>{7e491ec6-7b9e-43b7-af33-8dbf0fff4180}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Object.cpp">
@@ -85,6 +88,9 @@
     </ClCompile>
     <ClCompile Include="CollisionW.cpp">
       <Filter>소스 파일\SIMD</Filter>
+    </ClCompile>
+    <ClCompile Include="third-party\tracy\TracyClient.cpp">
+      <Filter>소스 파일\third-party</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -192,6 +198,9 @@
     </ClInclude>
     <ClInclude Include="CollisionW.h">
       <Filter>소스 파일\SIMD</Filter>
+    </ClInclude>
+    <ClInclude Include="third-party\tracy\Tracy.hpp">
+      <Filter>소스 파일\third-party</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

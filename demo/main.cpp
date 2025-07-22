@@ -6,8 +6,6 @@
 #include <iostream>
 #include <LayerFilter.h>
 #include "Demo.h"
-#define _CRTDBG_MAP_ALLOC
-#include <crtdbg.h>
 #pragma comment(lib, "DbgHelp.lib")
 
 using json = nlohmann::json;
@@ -31,13 +29,11 @@ static LONG WINAPI createDump(EXCEPTION_POINTERS* exceptPointers)
 	}
 	return EXCEPTION_EXECUTE_HANDLER;
 }
-#include <TJP.h>
 int main()
 {
-    _CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
     SetUnhandledExceptionFilter(createDump);
     LayerFilter::enable(0, 0);
-    demo1();
+    demo5();
     sf::View view = window.getDefaultView();
     sf::Vector2f defaultSize = view.getSize();
     float zoom = 1.0f;

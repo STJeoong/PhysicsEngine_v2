@@ -56,6 +56,7 @@ void World::remove(Object* obj)
 }
 void World::update(float dt, int subStep)
 {
+	ZoneScoped;
 	std::erase_if(_objs, [dt](auto& obj) { if (obj != nullptr && obj->active()) obj->update(dt); return obj == nullptr; });
 	
 	this->updateCollisions();
@@ -70,18 +71,26 @@ void World::update(float dt, int subStep)
 #pragma region private
 void World::updateCollisions()
 {
-	_newPairs.clear();
-	_bvh.makeCandidates(_queryNodes, _newPairs);
-	_queryNodes.clear();
-
-	for (auto& p : _newPairs)
-		_islands[1]->_collisions.push_back({ p.first->collider(), p.second->collider() });
-
-	_cSum.resize(_islands.size(), 0);
-	for (int i = 1; i < _cSum.size(); ++i)
-		_cSum[i] = _cSum[i - 1] + (int)_islands[i]->_collisions.size();
+	ZoneScoped;
+	{
+		ZoneScopedN("broad-phase");
+		_newPairs.clear();
+		_bvh.makeCandidates(_queryNodes, _newPairs);
+		_queryNodes.clear();
+	}
 
 	{
+		ZoneScopedN("prepare narrow-phase");
+		for (auto& p : _newPairs)
+			_islands[1]->_collisions.push_back({ p.first->collider(), p.second->collider() });
+
+		_cSum.resize(_islands.size(), 0);
+		for (int i = 1; i < _cSum.size(); ++i)
+			_cSum[i] = _cSum[i - 1] + (int)_islands[i]->_collisions.size();
+	}
+
+	{
+		ZoneScopedN("push narrow-phase job");
 		std::lock_guard<std::mutex> lock(_jobMtx);
 		for (int i = 0; i < _threadCnt; ++i)
 			_jobs.push([this, i]() { this->narrowPhase(i); });
@@ -94,100 +103,111 @@ void World::updateCollisions()
 	}
 
 
-	for (auto it = _islands.begin() + 2; it != _islands.end(); ++it)
 	{
-		auto& island = *it;
-		std::vector<Collision>& collisions = island->_collisions;
-		int cnt = std::erase_if(collisions, [](auto& c)
-			{
-				if (!c.isInvalid())
-					c.callEvent();
-				return c.isInvalid();
-			});
-		if (!island->_isInvalid && cnt > 0)
+		ZoneScopedN("delete invalid collisions from island");
+		for (auto it = _islands.begin() + 2; it != _islands.end(); ++it)
 		{
-			island->_maySplit = true;
-			_splitIsland.push({ (int)island->_objs.size(), island->_id, island });
+			auto& island = *it;
+			std::vector<Collision>& collisions = island->_collisions;
+			int cnt = std::erase_if(collisions, [](auto& c)
+				{
+					if (!c.isInvalid())
+						c.callEvent();
+					return c.isInvalid();
+				});
+			if (!island->_isInvalid && cnt > 0)
+			{
+				island->_maySplit = true;
+				_splitIsland.push({ (int)island->_objs.size(), island->_id, island });
+			}
 		}
 	}
 
-	std::erase_if(_islands[1]->_collisions, [this](auto& c)
-		{
-			if (!c.isInvalid())
+	{
+		ZoneScopedN("import collisions to island and merge");
+		std::erase_if(_islands[1]->_collisions, [this](auto& c)
 			{
-				c.callEvent();
-				if (!c.isInvalid() && !c._isTrigger)
+				if (!c.isInvalid())
 				{
-					Island* islandA = c._colliderA->attachedObj()._island;
-					Island* islandB = c._colliderB->attachedObj()._island;
-					std::vector<Object*>& objsA = islandA->_objs;
-					std::vector<Object*>& objsB = islandB->_objs;
-					std::vector<Collision>& collisionsA = islandA->_collisions;
-					std::vector<Collision>& collisionsB = islandB->_collisions;
+					c.callEvent();
+					if (!c.isInvalid() && !c._isTrigger)
+					{
+						Island* islandA = c._colliderA->attachedObj()._island;
+						Island* islandB = c._colliderB->attachedObj()._island;
+						std::vector<Object*>& objsA = islandA->_objs;
+						std::vector<Object*>& objsB = islandB->_objs;
+						std::vector<Collision>& collisionsA = islandA->_collisions;
+						std::vector<Collision>& collisionsB = islandB->_collisions;
 
-					if (islandA == islandB || islandA == _islands[1] || islandB == _islands[1])
-					{
-						if (islandA == islandB || islandB == _islands[1])
-							collisionsA.push_back(c);
-						else
-							collisionsB.push_back(c);
-					}
-					else
-					{
-						// merge island. (둘 중 하나라도 maySplit이면 합쳐진 island는 maySplit)
-						if (objsA.size() >= objsB.size())
+						if (islandA == islandB || islandA == _islands[1] || islandB == _islands[1])
 						{
-							objsA.reserve(objsA.size() + objsB.size());
-							collisionsA.reserve(collisionsA.size() + collisionsB.size() + 1);
-							for (auto& obj : objsB)
-							{
-								obj->_island = islandA;
-								objsA.push_back(obj);
-							}
-							for (auto& collision : collisionsB)
-								collisionsA.push_back(collision);
-							collisionsA.push_back(c);
-							islandA->_maySplit = islandA->_maySplit || islandB->_maySplit;
-							islandB->_isInvalid = true;
-							if (islandA->_maySplit)
-								_splitIsland.push({ (int)islandA->_objs.size(), islandA->_id, islandA });
+							if (islandA == islandB || islandB == _islands[1])
+								collisionsA.push_back(c);
+							else
+								collisionsB.push_back(c);
 						}
 						else
 						{
-							objsB.reserve(objsA.size() + objsB.size());
-							collisionsB.reserve(collisionsA.size() + collisionsB.size() + 1);
-							for (auto& obj : objsA)
+							// merge island. (둘 중 하나라도 maySplit이면 합쳐진 island는 maySplit)
+							if (objsA.size() >= objsB.size())
 							{
-								obj->_island = islandB;
-								objsB.push_back(obj);
+								objsA.reserve(objsA.size() + objsB.size());
+								collisionsA.reserve(collisionsA.size() + collisionsB.size() + 1);
+								for (auto& obj : objsB)
+								{
+									obj->_island = islandA;
+									objsA.push_back(obj);
+								}
+								for (auto& collision : collisionsB)
+									collisionsA.push_back(collision);
+								collisionsA.push_back(c);
+								islandA->_maySplit = islandA->_maySplit || islandB->_maySplit;
+								islandB->_isInvalid = true;
+								if (islandA->_maySplit)
+									_splitIsland.push({ (int)islandA->_objs.size(), islandA->_id, islandA });
 							}
-							for (auto& collision : collisionsA)
-								collisionsB.push_back(collision);
-							collisionsB.push_back(c);
-							islandB->_maySplit = islandA->_maySplit || islandB->_maySplit;
-							islandA->_isInvalid = true;
-							if (islandB->_maySplit)
-								_splitIsland.push({ (int)islandB->_objs.size(), islandB->_id, islandB });
+							else
+							{
+								objsB.reserve(objsA.size() + objsB.size());
+								collisionsB.reserve(collisionsA.size() + collisionsB.size() + 1);
+								for (auto& obj : objsA)
+								{
+									obj->_island = islandB;
+									objsB.push_back(obj);
+								}
+								for (auto& collision : collisionsA)
+									collisionsB.push_back(collision);
+								collisionsB.push_back(c);
+								islandB->_maySplit = islandA->_maySplit || islandB->_maySplit;
+								islandA->_isInvalid = true;
+								if (islandB->_maySplit)
+									_splitIsland.push({ (int)islandB->_objs.size(), islandB->_id, islandB });
+							}
 						}
 					}
 				}
-			}
-			return c.isInvalid() || !c._isTrigger;
-		});
+				return c.isInvalid() || !c._isTrigger;
+			});
+	}
 }
 void World::updateIslands(float dt, int subStep)
 {
-	while (!_splitIsland.empty())
+	ZoneScoped;
 	{
-		auto [bodies, islandID, island] = _splitIsland.top();
-		_splitIsland.pop();
-		if (bodies != island->_objs.size() || island->_isInvalid || !island->_maySplit)
-			continue;
-		island->_split = true;
-		break;
+		ZoneScopedN("pick split island");
+		while (!_splitIsland.empty())
+		{
+			auto [bodies, islandID, island] = _splitIsland.top();
+			_splitIsland.pop();
+			if (bodies != island->_objs.size() || island->_isInvalid || !island->_maySplit)
+				continue;
+			island->_split = true;
+			break;
+		}
 	}
 	
 	{
+		ZoneScopedN("push island simulation job");
 		std::lock_guard<std::mutex> lock(_jobMtx);
 		for (int i = 2; i < _islands.size(); ++i)
 			if (!_islands[i]->_isInvalid)
@@ -202,15 +222,18 @@ void World::updateIslands(float dt, int subStep)
 		_cntCV.wait(lock, [this]() { return _cnt == 0; });
 	}
 
-	std::erase_if(_islands, [this](auto& island)
-		{
-			if (island->_isInvalid)
+	{
+		ZoneScopedN("erase invalid island");
+		std::erase_if(_islands, [this](auto& island)
 			{
-				_islandPool.release(island);
-				return true;
-			}
-			return false;
-		});
+				if (island->_isInvalid)
+				{
+					_islandPool.release(island);
+					return true;
+				}
+				return false;
+			});
+	}
 }
 void World::add(Collider* collider)
 {
@@ -259,6 +282,7 @@ void World::move(Collider* collider)
 }
 void World::tMain()
 {
+	tracy::SetThreadName("Worker Thread");
 	std::function<void()> job;
 
 	while (_running)
@@ -284,6 +308,7 @@ void World::tMain()
 }
 void World::narrowPhase(int idx)
 {
+	ZoneScoped;
 	int totalSum = *(_cSum.end() - 1);
 	int quotient = totalSum / _threadCnt;
 	int quota = (idx != _threadCnt - 1) ? quotient : (quotient + totalSum % _threadCnt);
@@ -328,47 +353,50 @@ void World::simulateIsland(Island* island, const Vec2& gravity, float dt, int su
 	if (!island->_split)
 		return;
 
-	// split island
-	thread_local FastStack<Object*> stk;
-	for (auto& obj : island->_objs)
-		if (obj->_island == island)
-		{
-			Island* newIsland = _islandPool.get();
-			if (newIsland->_id == -1)
-				newIsland->_id = ++_islandID;
-			obj->_island = newIsland;
-			newIsland->_objs.push_back(obj);
-			stk.push(obj);
-			while (!stk.empty())
+	{
+		ZoneScopedN("split island");
+		// split island
+		thread_local FastStack<Object*> stk;
+		for (auto& obj : island->_objs)
+			if (obj->_island == island)
 			{
-				Object* o = stk.top();
-				stk.pop();
-				for (auto& col : o->_colliders)
-					for (auto& otherCol : col->overlapped())
-					{
-						Object& otherObj = otherCol->attachedObj();
-						if (otherObj._island == island)
-						{
-							otherObj._island = newIsland;
-							newIsland->_objs.push_back(&otherObj);
-							stk.push(&otherObj);
-						}
-					}
-			}
-			std::erase_if(island->_collisions, [newIsland](auto& c)
+				Island* newIsland = _islandPool.get();
+				if (newIsland->_id == -1)
+					newIsland->_id = ++_islandID;
+				obj->_island = newIsland;
+				newIsland->_objs.push_back(obj);
+				stk.push(obj);
+				while (!stk.empty())
 				{
-					Object& objA = c._colliderA->attachedObj();
-					Object& objB = c._colliderB->attachedObj();
-					if (objA._island == newIsland || objB._island == newIsland)
+					Object* o = stk.top();
+					stk.pop();
+					for (auto& col : o->_colliders)
+						for (auto& otherCol : col->overlapped())
+						{
+							Object& otherObj = otherCol->attachedObj();
+							if (otherObj._island == island)
+							{
+								otherObj._island = newIsland;
+								newIsland->_objs.push_back(&otherObj);
+								stk.push(&otherObj);
+							}
+						}
+				}
+				std::erase_if(island->_collisions, [newIsland](auto& c)
 					{
-						newIsland->_collisions.push_back(c);
-						return true;
-					}
-					return false;
-				});
+						Object& objA = c._colliderA->attachedObj();
+						Object& objB = c._colliderB->attachedObj();
+						if (objA._island == newIsland || objB._island == newIsland)
+						{
+							newIsland->_collisions.push_back(c);
+							return true;
+						}
+						return false;
+					});
 
-			_islands.push_back(newIsland);
-		}
-	island->_isInvalid = true;
+				_islands.push_back(newIsland);
+			}
+		island->_isInvalid = true;
+	}
 }
 #pragma endregion
