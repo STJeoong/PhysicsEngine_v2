@@ -213,14 +213,14 @@ void World::updateIslands(float dt, int subStep)
 			break;
 		}
 	}
-	
+
 	{
 		ZoneScopedN("push island simulation job");
 		std::lock_guard<std::mutex> lock(_jobMtx);
 		for (int i = 2; i < _islands.size(); ++i)
 			if (!_islands[i]->_isInvalid)
 			{
-				_jobs.push([this, i, dt, subStep]() { this->simulateIsland(_islands[i], _gravity, dt, subStep); });
+				_jobs.push([this, i, dt, subStep]() { this->simulateIsland(_islands[i], dt, subStep); });
 				++_cnt;
 			}
 		_jobCV.notify_all();
@@ -317,9 +317,10 @@ void World::tMain()
 void World::broadPhase(int idx)
 {
 	ZoneScoped;
+	std::span<BVHNode*> s(_queryNodes);
 	size_t cnt = (_queryNodes.size() / _threadCnt);
 	size_t offset = cnt * idx;
-	std::span<BVHNode*> s(_queryNodes.begin() + offset, cnt);
+	s = (idx + 1 == _threadCnt) ? s.subspan(offset) : s.subspan(offset, cnt);
 	auto& candidates = _bvh.makeCandidates(s);
 
 	while (true)
@@ -374,9 +375,9 @@ void World::narrowPhase(int idx)
 		}
 	}
 }
-void World::simulateIsland(Island* island, const Vec2& gravity, float dt, int subStep)
+void World::simulateIsland(Island* island, float dt, int subStep)
 {
-	island->update(gravity, dt, subStep);
+	island->update(_gravity, dt, subStep);
 	if (!island->_split)
 		return;
 

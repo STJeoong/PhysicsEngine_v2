@@ -1,7 +1,6 @@
 #include "pch.h"
 #include "CollisionW.h"
 #include "Collision.h"
-#include "ObjectW.h"
 #include "Object.h"
 #include "Collider.h"
 
@@ -54,8 +53,8 @@ void CollisionW::push(Collision& c, float dt, float hertz)
 }
 void CollisionW::warmStart()
 {
-	ObjectW objA = this->gather(_objA);
-	ObjectW objB = this->gather(_objB);
+	ObjectStateW objA = this->gather(_objA);
+	ObjectStateW objB = this->gather(_objB);
 	Vec2W v = _normal * _normalImpulse + _tangent * _tangentImpulse;
 
 	objA.linearV -= v * _invMA;
@@ -72,8 +71,8 @@ void CollisionW::solve(float dt, bool useBias)
 	FloatW massScale = 1.0f;
 	FloatW impulseScale = 0.0f;
 
-	ObjectW objA = this->gather(_objA);
-	ObjectW objB = this->gather(_objB);
+	ObjectStateW objA = this->gather(_objA);
+	ObjectStateW objB = this->gather(_objB);
 	ps mask = cmp_ps<_CMP_LT_OQ>(_depth.p, setzero_ps());
 	if (useBias)
 	{
@@ -115,9 +114,9 @@ void CollisionW::solve(float dt, bool useBias)
 }
 void CollisionW::update()
 {
-	ObjectW objA = this->gather(_objA);
-	ObjectW objB = this->gather(_objB);
-	ObjectW criteria = this->gather(_criteria);
+	ObjectStateW objA = this->gather(_objA);
+	ObjectStateW objB = this->gather(_objB);
+	ObjectStateW criteria = this->gather(_criteria);
 	Mat22W rotA(objA.rot);
 	Mat22W rotB(objB.rot);
 	Mat22W rotCriteria(criteria.rot);
@@ -134,8 +133,8 @@ void CollisionW::update()
 }
 void CollisionW::applyBounciness()
 {
-	ObjectW objA = this->gather(_objA);
-	ObjectW objB = this->gather(_objB);
+	ObjectStateW objA = this->gather(_objA);
+	ObjectStateW objB = this->gather(_objB);
 
 	Vec2W dv = objB.linearV + Vec2W::cross(objB.angularV, _rB) - objA.linearV - Vec2W::cross(objA.angularV, _rA);
 	FloatW nLambda = _normalEffMass * (Vec2W::dot(_normal, dv) + _bouncinessBias);
@@ -158,9 +157,9 @@ void CollisionW::applyBounciness()
 
 
 #pragma region private
-ObjectW CollisionW::gather(Object* p[WIDE_WIDTH])
+ObjectStateW CollisionW::gather(Object* p[WIDE_WIDTH])
 {
-	ObjectW ret = {};
+	ObjectStateW ret = {};
 
 	for (int i = 0; i < WIDE_WIDTH; ++i)
 	{
@@ -178,7 +177,7 @@ ObjectW CollisionW::gather(Object* p[WIDE_WIDTH])
 	}
 	return ret;
 }
-void CollisionW::scatter(const ObjectW& obj, Object* p[WIDE_WIDTH])
+void CollisionW::scatter(const ObjectStateW& obj, Object* p[WIDE_WIDTH])
 {
 	for (int i = 0; i < WIDE_WIDTH; ++i)
 	{

@@ -441,21 +441,25 @@ bool Collision::polygonPolygon(const Vec2& normal, bool isEdgeA)
 		{
 			if (!line.isAbove(inc[i]) || line.squaredDistanceFrom(inc[i]) < (MARGIN * MARGIN * 4.0f))
 			{
-				if (isEdgeA)
-				{
-					pA += line.project(inc[i]);
-					pB += inc[i];
-				}
-				else
-				{
-					pA += inc[i];
-					pB += line.project(inc[i]);
-				}
+				pA += isEdgeA ? line.project(inc[i]) : inc[i];
+				pB += isEdgeA ? inc[i] : line.project(inc[i]);
 				++cnt;
 			}
 		}
 		if (cnt == 0)
-			return false;
+		{
+			if (line.squaredDistanceFrom(inc[0]) < line.squaredDistanceFrom(inc[1]))
+			{
+				pA = isEdgeA ? line.project(inc[0]) : inc[0];
+				pB = isEdgeA ? inc[0] : line.project(inc[0]);
+			}
+			else
+			{
+				pA = isEdgeA ? line.project(inc[1]) : inc[1];
+				pB = isEdgeA ? inc[1] : line.project(inc[1]);
+			}
+			cnt = 1;
+		}
 		pA /= static_cast<float>(cnt);
 		pB /= static_cast<float>(cnt);
 	}

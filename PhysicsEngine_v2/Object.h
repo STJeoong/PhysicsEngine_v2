@@ -64,10 +64,13 @@ private:
 	float _invM = 0.0f;
 	float _invI = 0.0f;
 
+	// objState for SIMD
 	Vec2 _pos = {};
 	float _rot = 0.0f;
 	Vec2 _linearV = {};
 	float _angularV = 0.0f;
+	//
+
 	Vec2 _force = {};
 	float _torque = 0.0f;
 

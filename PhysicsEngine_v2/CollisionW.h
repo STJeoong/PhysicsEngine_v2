@@ -1,8 +1,8 @@
 #pragma once
 #include "Vec2W.h"
 #include "Mat22W.h"
+#include "ObjectStateW.h"
 
-struct ObjectW;
 class Object;
 class Collision;
 class CollisionW
@@ -18,8 +18,8 @@ public:
 	void applyBounciness();
 	void storeImpulse();
 private:
-	ObjectW gather(Object* p[WIDE_WIDTH]);
-	void scatter(const ObjectW& obj, Object* p[WIDE_WIDTH]);
+	ObjectStateW gather(Object* p[WIDE_WIDTH]);
+	void scatter(const ObjectStateW& obj, Object* p[WIDE_WIDTH]);
 	 
 	uint8_t _size = 0;
 	Object* _criteria[WIDE_WIDTH] = {}; // localNormal

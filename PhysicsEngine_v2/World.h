@@ -40,7 +40,7 @@ private:
 	void tMain();
 	void broadPhase(int idx);
 	void narrowPhase(int idx);
-	void simulateIsland(Island* island, const Vec2& gravity, float dt, int subStep);
+	void simulateIsland(Island* island, float dt, int subStep);
 
 	BVH _bvh;
 	std::vector<Object*> _objs;

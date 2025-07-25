@@ -202,7 +202,7 @@
     <ClInclude Include="Mat22W.h" />
     <ClInclude Include="Object.h" />
     <ClInclude Include="ObjectPool.h" />
-    <ClInclude Include="ObjectW.h" />
+    <ClInclude Include="ObjectStateW.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="SIMD.h" />
     <ClInclude Include="third-party\tracy\Tracy.hpp" />

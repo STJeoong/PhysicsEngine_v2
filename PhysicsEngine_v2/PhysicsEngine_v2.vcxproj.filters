@@ -193,7 +193,7 @@
     <ClInclude Include="Mat22W.h">
       <Filter>소스 파일\SIMD</Filter>
     </ClInclude>
-    <ClInclude Include="ObjectW.h">
+    <ClInclude Include="ObjectStateW.h">
       <Filter>소스 파일\SIMD</Filter>
     </ClInclude>
     <ClInclude Include="CollisionW.h">

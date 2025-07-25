@@ -2,6 +2,7 @@
 #include "Island.h"
 #include "Object.h"
 #include "CollisionW.h"
+
 #pragma region public
 void Island::update(const Vec2& gravity, float dt, int subStep)
 {
@@ -9,7 +10,7 @@ void Island::update(const Vec2& gravity, float dt, int subStep)
 	static const float MAX_CONTACT_HERTZ = 30.0f;
 	float contactHertz = std::min(MAX_CONTACT_HERTZ, 0.125f / dt);
 
-	for (auto& c : _collisions)
+	/*for (auto& c : _collisions)
 		if (!c.isInvalid())
 			c.preSolve(dt, contactHertz);
 	for (int i = 0; i < subStep; ++i)
@@ -32,7 +33,7 @@ void Island::update(const Vec2& gravity, float dt, int subStep)
 			if (!c.isInvalid())
 				c.applyBounciness();
 	}
-	return;
+	return;*/
 
 	{
 		ZoneScopedN("presolve");
@@ -122,6 +123,7 @@ void Island::integrateVelocity(const Vec2& gravity, float dt)
 		if (obj->type() == BodyType::DYNAMIC)
 		{
 			float gScale = obj->_gravityScale;
+			
 			obj->_linearV += (obj->_force * obj->_invM + gravity * gScale) * dt;
 			obj->_angularV += obj->_torque * obj->_invI * dt;
 
