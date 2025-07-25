@@ -38,13 +38,14 @@ private:
 	void remove(Collider* collider);
 	void move(Collider* collider);
 	void tMain();
-	void broadPhase(const std::span<BVHNode*>& queryNodes);
+	void broadPhase(int idx);
 	void narrowPhase(int idx);
 	void simulateIsland(Island* island, const Vec2& gravity, float dt, int subStep);
 
 	BVH _bvh;
 	std::vector<Object*> _objs;
 	std::vector<BVHNode*> _queryNodes;
+	uint8_t _order; // broad-phase order (for determinism)
 	FastVector<std::pair<BVHNode*, BVHNode*>> _newPairs;
 	std::mutex _newPairMtx; // mutex for new pairs
 	FastVector<int> _cSum; // ДЉРћЧе

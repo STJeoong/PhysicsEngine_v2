@@ -74,18 +74,10 @@ void World::updateCollisions()
 	{
 		ZoneScopedN("push broad-phase job");
 		_newPairs.clear();
+		_order = 0;
 		std::lock_guard<std::mutex> lock(_jobMtx);
 		for (int i = 0; i < _threadCnt; ++i)
-			_jobs.push([this, i]()
-				{
-					std::span<BVHNode*> s(_queryNodes);
-					size_t cnt = (_queryNodes.size() / _threadCnt);
-					size_t offset = cnt * i;
-					if (i == _threadCnt - 1)
-						this->broadPhase(s.subspan(offset));
-					else
-						this->broadPhase(s.subspan(offset, cnt));
-				});
+			_jobs.push([this, i]() { this->broadPhase(i); });
 		_cnt = _threadCnt;
 		_jobCV.notify_all();
 	}
@@ -322,14 +314,24 @@ void World::tMain()
 		}
 	}
 }
-void World::broadPhase(const std::span<BVHNode*>& queryNodes)
+void World::broadPhase(int idx)
 {
 	ZoneScoped;
-	auto& candidates = _bvh.makeCandidates(queryNodes);
+	size_t cnt = (_queryNodes.size() / _threadCnt);
+	size_t offset = cnt * idx;
+	std::span<BVHNode*> s(_queryNodes.begin() + offset, cnt);
+	auto& candidates = _bvh.makeCandidates(s);
 
-	std::lock_guard<std::mutex> lock(_newPairMtx);
-	for (auto& c : candidates)
-		_newPairs.push_back(c);
+	while (true)
+	{
+		std::lock_guard<std::mutex> lock(_newPairMtx);
+		if (_order != idx)
+			continue;
+		for (auto& c : candidates)
+			_newPairs.push_back(c);
+		++_order;
+		break;
+	}
 }
 void World::narrowPhase(int idx)
 {
