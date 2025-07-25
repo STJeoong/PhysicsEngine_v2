@@ -9,6 +9,31 @@ void Island::update(const Vec2& gravity, float dt, int subStep)
 	static const float MAX_CONTACT_HERTZ = 30.0f;
 	float contactHertz = std::min(MAX_CONTACT_HERTZ, 0.125f / dt);
 
+	/*for (auto& c : _collisions)
+		if (!c.isInvalid())
+			c.preSolve(dt, contactHertz);
+	for (int i = 0; i < subStep; ++i)
+	{
+		this->integrateVelocity(gravity, dt);
+		for (auto& c : _collisions)
+			if (!c.isInvalid())
+				c.warmStart();
+		for (auto& c : _collisions)
+			if (!c.isInvalid())
+				c.solve(dt, true);
+		this->integratePosition(dt);
+		for (auto& c : _collisions)
+			if (!c.isInvalid())
+				c.update();
+		for (auto& c : _collisions)
+			if (!c.isInvalid())
+				c.solve(dt, false);
+		for (auto& c : _collisions)
+			if (!c.isInvalid())
+				c.applyBounciness();
+	}
+	return;*/
+
 	{
 		ZoneScopedN("presolve");
 		for (auto& c : _collisions)

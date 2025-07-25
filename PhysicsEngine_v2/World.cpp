@@ -42,10 +42,9 @@ void World::remove(Object* obj)
 		
 		if (island != _islands[1])
 		{
-			if (objs.size() == 1)
+			objs.erase(std::find(objs.begin(), objs.end(), obj));
+			if (objs.empty())
 				island->_isInvalid = true;
-			else
-				objs.erase(std::find(objs.begin(), objs.end(), obj));
 		}
 	}
 
@@ -73,7 +72,7 @@ void World::updateCollisions()
 {
 	ZoneScoped;
 	{
-		ZoneScopedN("broad-phase");
+		ZoneScopedN("push broad-phase job");
 		_newPairs.clear();
 		std::lock_guard<std::mutex> lock(_jobMtx);
 		for (int i = 0; i < _threadCnt; ++i)
@@ -325,9 +324,10 @@ void World::tMain()
 }
 void World::broadPhase(const std::span<BVHNode*>& queryNodes)
 {
+	ZoneScoped;
 	auto& candidates = _bvh.makeCandidates(queryNodes);
 
-	std::lock_guard<std::mutex> lock(_npMtx);
+	std::lock_guard<std::mutex> lock(_newPairMtx);
 	for (auto& c : candidates)
 		_newPairs.push_back(c);
 }

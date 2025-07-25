@@ -53,4 +53,36 @@ private:
 
 	FloatW _normalEffMass;
 	FloatW _tangentEffMass;
+	//alignas(4 * WIDE_WIDTH) uint8_t _size = 0;
+	//alignas(4 * WIDE_WIDTH) Object* _criteria[WIDE_WIDTH] = {}; // localNormal
+	//alignas(4 * WIDE_WIDTH) Object* _objA[WIDE_WIDTH] = {};
+	//alignas(4 * WIDE_WIDTH) Object* _objB[WIDE_WIDTH] = {};
+	//alignas(4 * WIDE_WIDTH) Collision* _collision[WIDE_WIDTH] = {};
+	//alignas(4 * WIDE_WIDTH) FloatW _invMA;
+	//alignas(4 * WIDE_WIDTH) FloatW _invMB;
+	//alignas(4 * WIDE_WIDTH) FloatW _invIA;
+	//alignas(4 * WIDE_WIDTH) FloatW _invIB;
+	//alignas(4 * WIDE_WIDTH) Vec2W _offsetA;
+	//alignas(4 * WIDE_WIDTH) Vec2W _offsetB;
+
+	//alignas(4 * WIDE_WIDTH) FloatW _bouncinessBias;
+	//alignas(4 * WIDE_WIDTH) FloatW _friction;
+
+	//alignas(4 * WIDE_WIDTH) FloatW _biasRate;
+	//alignas(4 * WIDE_WIDTH) FloatW _massScale;
+	//alignas(4 * WIDE_WIDTH) FloatW _impulseScale;
+
+	//alignas(4 * WIDE_WIDTH) Vec2W _localPA;
+	//alignas(4 * WIDE_WIDTH) Vec2W _localPB;
+	//alignas(4 * WIDE_WIDTH) Vec2W _rA;
+	//alignas(4 * WIDE_WIDTH) Vec2W _rB;
+	//alignas(4 * WIDE_WIDTH) Vec2W _localNormal;
+	//alignas(4 * WIDE_WIDTH) Vec2W _normal;
+	//alignas(4 * WIDE_WIDTH) Vec2W _tangent;
+	//alignas(4 * WIDE_WIDTH) FloatW _normalImpulse;
+	//alignas(4 * WIDE_WIDTH) FloatW _tangentImpulse;
+	//alignas(4 * WIDE_WIDTH) FloatW _depth;
+
+	//alignas(4 * WIDE_WIDTH) FloatW _normalEffMass;
+	//alignas(4 * WIDE_WIDTH) FloatW _tangentEffMass;
 };

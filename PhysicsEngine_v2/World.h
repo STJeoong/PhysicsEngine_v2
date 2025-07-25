@@ -46,7 +46,7 @@ private:
 	std::vector<Object*> _objs;
 	std::vector<BVHNode*> _queryNodes;
 	FastVector<std::pair<BVHNode*, BVHNode*>> _newPairs;
-	std::mutex _npMtx; // mutex for new pairs
+	std::mutex _newPairMtx; // mutex for new pairs
 	FastVector<int> _cSum; // ДЉРћЧе
 
 	int _islandID = -1; // TODO : overflow?

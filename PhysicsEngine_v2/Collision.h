@@ -4,7 +4,7 @@
 template<typename T>
 class FastVector;
 class Collider;
-enum class CollisionEvtType
+enum class CollisionEvtType : uint8_t
 {
 	ENTER,
 	STAY,
