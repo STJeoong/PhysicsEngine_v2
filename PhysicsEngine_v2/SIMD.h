@@ -7,6 +7,8 @@ inline __m256 setzero_ps() { return _mm256_setzero_ps(); }
 inline __m256 set1_ps(float f) { return _mm256_set1_ps(f); }
 inline __m256 set_ps(float f1, float f2, float f3, float f4, float f5, float f6, float f7, float f8) { return _mm256_set_ps(f1, f2, f3, f4, f5, f6, f7, f8); }
 inline __m256 setr_ps(float f1, float f2, float f3, float f4, float f5, float f6, float f7, float f8) { return _mm256_setr_ps(f1, f2, f3, f4, f5, f6, f7, f8); }
+inline __m256 load_ps(float* f) { return _mm256_load_ps(f); }
+inline __m256 loadu_ps(float* f) { return _mm256_loadu_ps(f); }
 inline __m256 add_ps(const __m256& a, const __m256& b) { return _mm256_add_ps(a, b); }
 inline __m256 sub_ps(const __m256& a, const __m256& b) { return _mm256_sub_ps(a, b); }
 inline __m256 mul_ps(const __m256& a, const __m256& b) { return _mm256_mul_ps(a, b); }
@@ -24,6 +26,8 @@ inline __m256 cmp_ps(const __m256& a, const __m256& b) { return _mm256_cmp_ps(a,
 inline __m256 and_ps(const __m256& a, const __m256& b) { return _mm256_and_ps(a, b); }
 inline __m256 or_ps(const __m256& a, const __m256& b) { return _mm256_or_ps(a, b); }
 inline __m256 blendv_ps(const __m256& falseVal, const __m256& trueVal, const __m256& mask) { return _mm256_blendv_ps(falseVal, trueVal, mask); }
+inline __m256 unpacklo_ps(const __m256& a, const __m256& b) { return _mm256_unpacklo_ps(a, b); }
+inline __m256 unpackhi_ps(const __m256& a, const __m256& b) { return _mm256_unpackhi_ps(a, b); }
 #elif defined(SSE)
 #include <immintrin.h>
 using ps = __m128;
@@ -31,6 +35,8 @@ inline __m128 setzero_ps() { return _mm_setzero_ps(); }
 inline __m128 set1_ps(float f) { return _mm_set1_ps(f); }
 inline __m128 set_ps(float f1, float f2, float f3, float f4) { return _mm_set_ps(f1, f2, f3, f4); }
 inline __m128 setr_ps(float f1, float f2, float f3, float f4) { return _mm_setr_ps(f1, f2, f3, f4); }
+inline __m128 load_ps(float* f) { return _mm_load_ps(f); }
+inline __m128 loadu_ps(float* f) { return _mm_loadu_ps(f); }
 inline __m128 add_ps(const __m128& a, const __m128& b) { return _mm_add_ps(a, b); }
 inline __m128 sub_ps(const __m128& a, const __m128& b) { return _mm_sub_ps(a, b); }
 inline __m128 mul_ps(const __m128& a, const __m128& b) { return _mm_mul_ps(a, b); }
@@ -48,6 +54,8 @@ inline __m128 cmp_ps(const __m128& a, const __m128& b) { return _mm_cmp_ps(a, b,
 inline __m128 and_ps(const __m128& a, const __m128& b) { return _mm_and_ps(a, b); }
 inline __m128 or_ps(const __m128& a, const __m128& b) { return _mm_or_ps(a, b); }
 inline __m128 blendv_ps(const __m128& falseVal, const __m128& trueVal, const __m128& mask) { return _mm_blendv_ps(falseVal, trueVal, mask); }
+inline __m128 unpacklo_ps(const __m128& a, const __m128& b) { return _mm_unpacklo_ps(a, b); }
+inline __m128 unpackhi_ps(const __m128& a, const __m128& b) { return _mm_unpackhi_ps(a, b); }
 #endif
 
 /*
