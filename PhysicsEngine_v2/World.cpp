@@ -140,16 +140,20 @@ void World::updateCollisions()
 					c.callEvent();
 					if (!c.isInvalid() && !c._isTrigger)
 					{
-						Island* islandA = c._colliderA->attachedObj()._island;
-						Island* islandB = c._colliderB->attachedObj()._island;
+						Object& objA = c._colliderA->attachedObj();
+						Object& objB = c._colliderB->attachedObj();
+						Island* islandA = objA._island;
+						Island* islandB = objB._island;
+						bool isStaticA = objA.type() == BodyType::STATIC;
+						bool isStaticB = objB.type() == BodyType::STATIC;
 						std::vector<Object*>& objsA = islandA->_objs;
 						std::vector<Object*>& objsB = islandB->_objs;
 						std::vector<Collision>& collisionsA = islandA->_collisions;
 						std::vector<Collision>& collisionsB = islandB->_collisions;
 
-						if (islandA == islandB || islandA == _islands[1] || islandB == _islands[1])
+						if (islandA == islandB || isStaticA || isStaticB)
 						{
-							if (islandA == islandB || islandB == _islands[1])
+							if (islandA == islandB || isStaticB)
 								collisionsA.push_back(c);
 							else
 								collisionsB.push_back(c);
@@ -323,16 +327,12 @@ void World::broadPhase(int idx)
 	s = (idx + 1 == _threadCnt) ? s.subspan(offset) : s.subspan(offset, cnt);
 	auto& candidates = _bvh.makeCandidates(s);
 
-	while (true)
-	{
-		std::lock_guard<std::mutex> lock(_newPairMtx);
-		if (_order != idx)
-			continue;
-		for (auto& c : candidates)
-			_newPairs.push_back(c);
-		++_order;
-		break;
-	}
+	std::unique_lock<std::mutex> lock(_newPairMtx);
+	_orderCV.wait(lock, [this, idx]() { return _order == idx; });
+	for (auto& c : candidates)
+		_newPairs.push_back(c);
+	++_order;
+	_orderCV.notify_all();
 }
 void World::narrowPhase(int idx)
 {

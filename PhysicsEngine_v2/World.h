@@ -24,7 +24,7 @@ class World
 	friend class Object;
 	friend class Collider;
 public:
-	World(int threadCount = 8);
+	World(int threadCount = 12);
 	~World();
 	template<typename T, typename ...Args> requires std::derived_from<T, Object> && std::constructible_from<T, World*, Args...>
 	T* instantiate(Args&&... args);
@@ -46,6 +46,7 @@ private:
 	std::vector<Object*> _objs;
 	std::vector<BVHNode*> _queryNodes;
 	uint8_t _order; // broad-phase order (for determinism)
+	std::condition_variable _orderCV;
 	FastVector<std::pair<BVHNode*, BVHNode*>> _newPairs;
 	std::mutex _newPairMtx; // mutex for new pairs
 	FastVector<int> _cSum; // ДЉРћЧе

@@ -66,22 +66,14 @@ void CollisionW::warmStart()
 }
 void CollisionW::solve(float dt, bool useBias)
 {
-	static FloatW MAX_CORRECTION = 3.0f;
-	FloatW bias = 0.0f;
-	FloatW massScale = 1.0f;
-	FloatW impulseScale = 0.0f;
-
+	static const FloatW MAX_CORRECTION = 3.0f;
 	ObjectStateW objA = this->gather(_objA);
 	ObjectStateW objB = this->gather(_objB);
 	ps mask = cmp_ps<_CMP_LT_OQ>(_depth.p, setzero_ps());
-	if (useBias)
-	{
-		bias = blendv_ps(min_ps(MAX_CORRECTION.p, (_massScale * _biasRate * _depth).p), (_depth / dt).p, mask);
-		massScale = blendv_ps(_massScale.p, set1_ps(1.0f), mask);
-		impulseScale = blendv_ps(_impulseScale.p, setzero_ps(), mask);
-	}
-	else
-		bias = blendv_ps(setzero_ps(), (_depth / dt).p, mask);
+	FloatW bias = useBias ? blendv_ps(min_ps(MAX_CORRECTION.p, (_massScale * _biasRate * _depth).p), (_depth / dt).p, mask) :
+		blendv_ps(setzero_ps(), (_depth / dt).p, mask);
+	FloatW massScale = useBias ? blendv_ps(_massScale.p, set1_ps(1.0f), mask) : set1_ps(1.0f);
+	FloatW impulseScale = useBias ? blendv_ps(_impulseScale.p, setzero_ps(), mask) : setzero_ps();
 
 	{
 		Vec2W dv = objB.linearV + Vec2W::cross(objB.angularV, _rB) - objA.linearV - Vec2W::cross(objA.angularV, _rA);
