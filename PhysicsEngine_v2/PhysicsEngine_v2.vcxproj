@@ -189,6 +189,7 @@
     <ClInclude Include="Collision.h" />
     <ClInclude Include="CollisionW.h" />
     <ClInclude Include="Component.h" />
+    <ClInclude Include="FastAlignedVector.h" />
     <ClInclude Include="FastMaxHeap.h" />
     <ClInclude Include="FastMinHeap.h" />
     <ClInclude Include="FastQueue.h" />

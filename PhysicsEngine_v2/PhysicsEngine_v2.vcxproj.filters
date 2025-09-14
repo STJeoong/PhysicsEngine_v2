@@ -202,6 +202,9 @@
     <ClInclude Include="third-party\tracy\Tracy.hpp">
       <Filter>소스 파일\third-party</Filter>
     </ClInclude>
+    <ClInclude Include="FastAlignedVector.h">
+      <Filter>소스 파일\Utils</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\README.md">

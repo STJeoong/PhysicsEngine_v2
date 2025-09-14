@@ -117,7 +117,7 @@ inline void FastVector<T>::push_back(const T& val)
 {
 	if (_size == _capacity)
 		this->reserve(_capacity * 2);
-	_arr[_size++] = std::move(val);
+	_arr[_size++] = val;
 }
 template<typename T>
 inline void FastVector<T>::insert(int at, T&& val)
@@ -129,6 +129,7 @@ inline void FastVector<T>::insert(int at, T&& val)
 	for (int i = _size - 1; i >= at; --i)
 		_arr[i + 1] = std::move(_arr[i]);
 	_arr[at] = std::move(val);
+	++_size;
 }
 template<typename T>
 inline void FastVector<T>::insert(int at, const T& val)
@@ -187,12 +188,15 @@ inline void FastVector<T>::resize(int newSize, T&& val)
 template<typename T>
 inline void FastVector<T>::reserve(int newCapacity)
 {
+	if (newCapacity == 0)
+		newCapacity = 2;
+	if (_capacity >= newCapacity)
+		return;
+
 	T* temp = _arr;
 	_arr = new T[newCapacity];
-	for (int i = 0; i < _size && i < newCapacity; ++i)
+	for (int i = 0; i < _size; ++i)
 		_arr[i] = std::move(temp[i]);
-	if (_size > newCapacity)
-		_size = newCapacity;
 	_capacity = newCapacity;
 	delete[] temp;
 }
